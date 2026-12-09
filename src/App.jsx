@@ -147,20 +147,6 @@ const BOOKING_DAYS = [
   { label: '17/11/2026 (Terça)', slots: ['09:30', '11:30', '14:30', '17:00'] },
 ];
 
-const DEFAULT_APPOINTMENT = {
-  patient_name: 'Mariana Souza',
-  appointment_date: '12/11/2026 (Quinta)',
-  appointment_time: '14:00',
-  modality: 'Psicoterapia Individual Online',
-  payment_method: 'PIX',
-  status: 'Confirmada',
-};
-
-const DEFAULT_HISTORY = [
-  { title: 'Sessão de Psicoterapia (05/11/2026)', meta: 'Valor: R$ 220,00 • Status: Concluída' },
-  { title: 'Sessão de Psicoterapia (29/10/2026)', meta: 'Valor: R$ 220,00 • Status: Concluída' },
-];
-
 const VALID_SECTIONS = [
   'inicio',
   'terapia-online',
@@ -176,26 +162,25 @@ const VALID_SECTIONS = [
 ];
 
 function readStoredAppointment() {
-  if (typeof window === 'undefined') return DEFAULT_APPOINTMENT;
+  if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(STORAGE_APPOINTMENT_KEY);
-    if (!raw) return DEFAULT_APPOINTMENT;
-    const parsed = JSON.parse(raw);
-    return { ...DEFAULT_APPOINTMENT, ...parsed };
+    if (!raw) return null;
+    return JSON.parse(raw);
   } catch {
-    return DEFAULT_APPOINTMENT;
+    return null;
   }
 }
 
 function readStoredHistory() {
-  if (typeof window === 'undefined') return DEFAULT_HISTORY;
+  if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(STORAGE_HISTORY_KEY);
-    if (!raw) return DEFAULT_HISTORY;
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_HISTORY;
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return DEFAULT_HISTORY;
+    return [];
   }
 }
 
@@ -372,13 +357,11 @@ export default function App() {
   const [section, setSection] = useState('inicio');
   const [selectedPillarId, setSelectedPillarId] = useState('relacionamentos');
 
-  // Questionário
   const [quizStarted, setQuizStarted] = useState(false);
   const [answers, setAnswers] = useState({});
   const [showQuizResult, setShowQuizResult] = useState(false);
   const [quizSaveMsg, setQuizSaveMsg] = useState('');
 
-  // Agendamento e Área do Paciente
   const [bookingStep, setBookingStep] = useState(1);
   const [selectedDay, setSelectedDay] = useState(BOOKING_DAYS[0].label);
   const [selectedTime, setSelectedTime] = useState('14:00');
@@ -391,7 +374,6 @@ export default function App() {
   const [latestAppointment, setLatestAppointment] = useState(readStoredAppointment);
   const [sessionHistory, setSessionHistory] = useState(readStoredHistory);
 
-  // Autenticação e Painel Clínico
   const [session, setSession] = useState(null);
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
@@ -442,6 +424,20 @@ export default function App() {
   function navigateTo(nextSection) {
     setSection(nextSection);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function handlePatientSignOut() {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem(STORAGE_APPOINTMENT_KEY);
+        window.localStorage.removeItem(STORAGE_HISTORY_KEY);
+      } catch {
+        // Ignora falhas de armazenamento local
+      }
+    }
+    setLatestAppointment(null);
+    setSessionHistory([]);
+    navigateTo('inicio');
   }
 
   const activeDayObj = useMemo(
@@ -596,7 +592,6 @@ export default function App() {
       style={{ backgroundColor: PALETTE.creme, color: PALETTE.marinho, fontFamily: "'Inter', sans-serif" }}
       className="min-h-screen flex flex-col"
     >
-      {/* Cabeçalho */}
       <header className="sticky top-0 z-20 bg-[#F3EEE7]/95 backdrop-blur border-b border-[#B8B0A7]/40">
         <div className="max-w-6xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
           <button
@@ -660,7 +655,6 @@ export default function App() {
         </div>
       </header>
 
-      {/* Conteúdo Principal */}
       <main className="flex-1">
         {section === 'inicio' && (
           <>
@@ -1278,130 +1272,164 @@ export default function App() {
                   Área do Paciente
                 </p>
                 <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-semibold">
-                  Olá, {latestAppointment.patient_name}
+                  {latestAppointment ? `Olá, ${latestAppointment.patient_name}` : 'Primeiro Acesso'}
                 </h1>
                 <p className="text-xs text-[#17212B]/65">Psicólogo Responsável: Ronald (CRP 05/55133)</p>
               </div>
-              <button
-                type="button"
-                onClick={() => navigateTo('inicio')}
-                className="text-xs uppercase tracking-wider px-4 py-2 rounded-full border border-[#B8B0A7]/50 bg-[#FAF8F5]"
-              >
-                Sair da Conta
-              </button>
+              {latestAppointment && (
+                <button
+                  type="button"
+                  onClick={handlePatientSignOut}
+                  className="text-xs uppercase tracking-wider px-4 py-2 rounded-full border border-[#B8B0A7]/50 bg-[#FAF8F5] hover:bg-[#17212B] hover:text-[#F3EEE7] transition"
+                >
+                  Sair da Conta
+                </button>
+              )}
             </div>
 
-            <div className="grid lg:grid-cols-12 gap-7">
-              <div className="lg:col-span-7 space-y-7">
-                <div
-                  style={{ backgroundColor: PALETTE.marinho, color: PALETTE.creme }}
-                  className="rounded-3xl p-7 space-y-5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span style={{ color: PALETTE.rose }} className="text-[11px] uppercase tracking-[0.18em] font-semibold">
-                      Próxima Consulta Agendada
-                    </span>
-                    <span className="text-[10px] uppercase tracking-wider px-3 py-1 rounded-full bg-[#F3EEE7]/15">
-                      {latestAppointment.status}
-                    </span>
-                  </div>
-                  <p style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-semibold">
-                    {latestAppointment.appointment_date.split(' ')[0]}{' '}
-                    <span style={{ color: PALETTE.rose }}>às {latestAppointment.appointment_time}</span>
-                  </p>
-                  <div className="text-xs text-[#F3EEE7]/80 space-y-1">
-                    <p><strong>Paciente:</strong> {latestAppointment.patient_name}</p>
-                    <p><strong>Modalidade:</strong> {latestAppointment.modality}</p>
-                    <p><strong>Profissional:</strong> Ronald (CRP 05/55133)</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('agendar')}
-                    style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                    className="text-xs uppercase tracking-wider font-semibold px-5 py-3 rounded-full"
-                  >
-                    Entrar na Videochamada da Sessão
-                  </button>
-                </div>
-
-                <div
-                  style={{ backgroundColor: PALETTE.superficie }}
-                  className="rounded-3xl p-7 border border-[#B8B0A7]/35 space-y-4"
-                >
-                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
-                    Histórico de Sessões &amp; Recibos
-                  </h2>
-                  {sessionHistory.map((item, idx) => (
-                    <div
-                      key={idx}
-                      className="rounded-2xl p-4 bg-[#F3EEE7]/60 border border-[#B8B0A7]/25 flex items-center justify-between gap-4"
-                    >
-                      <div>
-                        <p className="text-sm font-semibold">{item.title}</p>
-                        <p className="text-xs text-[#17212B]/65">{item.meta}</p>
-                      </div>
-                      <span className="text-xs font-medium text-[#5A2632]">↓ Recibo IR</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="lg:col-span-5 space-y-7">
-                <div
-                  style={{ backgroundColor: PALETTE.superficie }}
-                  className="rounded-3xl p-7 border border-[#B8B0A7]/35 space-y-4"
-                >
-                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
-                    Meus Cursos &amp; Workbooks
-                  </h2>
-                  {COURSES.map((course, idx) => (
-                    <div key={course.id} className="rounded-2xl p-4 bg-[#F3EEE7]/60 border border-[#B8B0A7]/25 space-y-2">
-                      <p className="text-sm font-semibold">{course.title}</p>
-                      <div className="h-1.5 rounded-full bg-[#B8B0A7]/35 overflow-hidden">
-                        <div
-                          style={{ width: idx === 0 ? '65%' : '15%', backgroundColor: PALETTE.vinho }}
-                          className="h-full rounded-full"
-                        />
-                      </div>
-                      <div className="flex items-center justify-between text-xs text-[#17212B]/65">
-                        <span>{idx === 0 ? '65% concluído' : '15% concluído'}</span>
-                        <button
-                          type="button"
-                          onClick={() => navigateTo('cursos')}
-                          className="font-semibold text-[#5A2632]"
-                        >
-                          Acessar
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('cursos')}
-                    className="w-full text-xs uppercase tracking-wider font-semibold py-3 rounded-full border border-[#17212B]/25 hover:bg-[#17212B] hover:text-[#F3EEE7] transition"
-                  >
-                    Explorar Mais Cursos
-                  </button>
-                </div>
-
-                <div
-                  style={{ backgroundColor: PALETTE.superficie }}
-                  className="rounded-3xl p-7 border border-[#B8B0A7]/35 text-center space-y-4"
-                >
-                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
-                    Precisa marcar um novo horário?
-                  </h2>
+            {!latestAppointment ? (
+              <div
+                style={{ backgroundColor: PALETTE.superficie }}
+                className="rounded-3xl p-8 sm:p-10 border border-[#B8B0A7]/35 space-y-4 max-w-2xl"
+              >
+                <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-semibold">
+                  Nenhuma consulta ativa neste navegador
+                </h2>
+                <p className="text-sm leading-relaxed text-[#17212B]/80">
+                  Se este for seu primeiro acesso, você pode agendar uma sessão de psicoterapia online ou responder ao
+                  questionário de autorreflexão para observar seu momento atual.
+                </p>
+                <div className="flex flex-wrap gap-3 pt-2">
                   <button
                     type="button"
                     onClick={() => navigateTo('agendar')}
                     style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
                     className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full"
                   >
-                    Agendar Nova Consulta
+                    Agendar Primeira Consulta →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('questionario')}
+                    className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full border border-[#17212B]/25 bg-[#F3EEE7]"
+                  >
+                    Fazer Questionário
                   </button>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="grid lg:grid-cols-12 gap-7">
+                <div className="lg:col-span-7 space-y-7">
+                  <div
+                    style={{ backgroundColor: PALETTE.marinho, color: PALETTE.creme }}
+                    className="rounded-3xl p-7 space-y-5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span style={{ color: PALETTE.rose }} className="text-[11px] uppercase tracking-[0.18em] font-semibold">
+                        Próxima Consulta Agendada
+                      </span>
+                      <span className="text-[10px] uppercase tracking-wider px-3 py-1 rounded-full bg-[#F3EEE7]/15">
+                        {latestAppointment.status}
+                      </span>
+                    </div>
+                    <p style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-semibold">
+                      {latestAppointment.appointment_date.split(' ')[0]}{' '}
+                      <span style={{ color: PALETTE.rose }}>às {latestAppointment.appointment_time}</span>
+                    </p>
+                    <div className="text-xs text-[#F3EEE7]/80 space-y-1">
+                      <p><strong>Paciente:</strong> {latestAppointment.patient_name}</p>
+                      <p><strong>Modalidade:</strong> {latestAppointment.modality}</p>
+                      <p><strong>Profissional:</strong> Ronald (CRP 05/55133)</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo('agendar')}
+                      style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
+                      className="text-xs uppercase tracking-wider font-semibold px-5 py-3 rounded-full"
+                    >
+                      Entrar na Videochamada da Sessão
+                    </button>
+                  </div>
+
+                  <div
+                    style={{ backgroundColor: PALETTE.superficie }}
+                    className="rounded-3xl p-7 border border-[#B8B0A7]/35 space-y-4"
+                  >
+                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                      Histórico de Sessões &amp; Recibos
+                    </h2>
+                    {sessionHistory.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-2xl p-4 bg-[#F3EEE7]/60 border border-[#B8B0A7]/25 flex items-center justify-between gap-4"
+                      >
+                        <div>
+                          <p className="text-sm font-semibold">{item.title}</p>
+                          <p className="text-xs text-[#17212B]/65">{item.meta}</p>
+                        </div>
+                        <span className="text-xs font-medium text-[#5A2632]">↓ Recibo IR</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5 space-y-7">
+                  <div
+                    style={{ backgroundColor: PALETTE.superficie }}
+                    className="rounded-3xl p-7 border border-[#B8B0A7]/35 space-y-4"
+                  >
+                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                      Meus Cursos &amp; Workbooks
+                    </h2>
+                    {COURSES.map((course, idx) => (
+                      <div key={course.id} className="rounded-2xl p-4 bg-[#F3EEE7]/60 border border-[#B8B0A7]/25 space-y-2">
+                        <p className="text-sm font-semibold">{course.title}</p>
+                        <div className="h-1.5 rounded-full bg-[#B8B0A7]/35 overflow-hidden">
+                          <div
+                            style={{ width: idx === 0 ? '65%' : '15%', backgroundColor: PALETTE.vinho }}
+                            className="h-full rounded-full"
+                          />
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-[#17212B]/65">
+                          <span>{idx === 0 ? '65% concluído' : '15% concluído'}</span>
+                          <button
+                            type="button"
+                            onClick={() => navigateTo('cursos')}
+                            className="font-semibold text-[#5A2632]"
+                          >
+                            Acessar
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => navigateTo('cursos')}
+                      className="w-full text-xs uppercase tracking-wider font-semibold py-3 rounded-full border border-[#17212B]/25 hover:bg-[#17212B] hover:text-[#F3EEE7] transition"
+                    >
+                      Explorar Mais Cursos
+                    </button>
+                  </div>
+
+                  <div
+                    style={{ backgroundColor: PALETTE.superficie }}
+                    className="rounded-3xl p-7 border border-[#B8B0A7]/35 text-center space-y-4"
+                  >
+                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                      Precisa marcar um novo horário?
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo('agendar')}
+                      style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
+                      className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full"
+                    >
+                      Agendar Nova Consulta
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </section>
         )}
 
@@ -1803,7 +1831,6 @@ export default function App() {
         )}
       </main>
 
-      {/* Rodapé */}
       <footer style={{ backgroundColor: PALETTE.marinho, color: PALETTE.creme }} className="pt-14 pb-10">
         <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-4 gap-8 pb-10 border-b border-[#F3EEE7]/15">
           <div>
