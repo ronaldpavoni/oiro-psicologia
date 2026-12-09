@@ -187,10 +187,13 @@ export default function App() {
   const [section, setSection] = useState('inicio');
   const [selectedPillarId, setSelectedPillarId] = useState('relacionamentos');
 
+  // Questionário
   const [quizStarted, setQuizStarted] = useState(false);
   const [answers, setAnswers] = useState({});
   const [showQuizResult, setShowQuizResult] = useState(false);
+  const [quizSaveMsg, setQuizSaveMsg] = useState('');
 
+  // Agendamento
   const [bookingStep, setBookingStep] = useState(1);
   const [selectedDay, setSelectedDay] = useState(BOOKING_DAYS[0].label);
   const [selectedTime, setSelectedTime] = useState('14:00');
@@ -199,11 +202,18 @@ export default function App() {
   const [contractAccepted, setContractAccepted] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('PIX');
   const [bookingFinished, setBookingFinished] = useState(false);
+  const [bookingSaveMsg, setBookingSaveMsg] = useState('');
 
-  const [clinicalNote, setClinicalNote] = useState(
-    'Sessão inicial — observação de padrões de esquiva frente a demandas externas e construção de metas alinhadas a valores.'
-  );
+  // Autenticação e Painel Clínico
+  const [session, setSession] = useState(null);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [patientRef, setPatientRef] = useState('');
+  const [clinicalNote, setClinicalNote] = useState('');
   const [noteStatus, setNoteStatus] = useState('');
+  const [savedNotes, setSavedNotes] = useState([]);
+  const [savedAppointments, setSavedAppointments] = useState([]);
 
   useEffect(() => {
     const syncHash = () => {
@@ -216,6 +226,31 @@ export default function App() {
     window.addEventListener('hashchange', syncHash);
     return () => window.removeEventListener('hashchange', syncHash);
   }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => setSession(data.session || null));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession || null);
+    });
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  async function loadClinicalData() {
+    if (!supabase || !session) return;
+    const [{ data: notes }, { data: appts }] = await Promise.all([
+      supabase.from('clinical_notes').select('*').order('created_at', { ascending: false }).limit(20),
+      supabase.from('appointments').select('*').order('created_at', { ascending: false }).limit(20),
+    ]);
+    if (notes) setSavedNotes(notes);
+    if (appts) setSavedAppointments(appts);
+  }
+
+  useEffect(() => {
+    if (section === 'painel-clinico' && session) {
+      loadClinicalData();
+    }
+  }, [section, session]);
 
   function navigateTo(nextSection) {
     setSection(nextSection);
@@ -253,23 +288,94 @@ export default function App() {
     setAnswers((prev) => ({ ...prev, [itemId]: value }));
   }
 
-  function handleQuizSubmit(e) {
+  async function handleQuizSubmit(e) {
     e.preventDefault();
     setShowQuizResult(true);
+    setQuizSaveMsg('');
+
+    if (!supabase || !topBlock) return;
+    const { error } = await supabase.from('quiz_responses').insert([
+      {
+        answers,
+        block_averages: blockAverages,
+        top_context: topBlock.label,
+        top_average: topBlock.avg,
+      },
+    ]);
+    setQuizSaveMsg(
+      error
+        ? 'Devolutiva exibida na tela; não foi possível salvar no banco agora.'
+        : 'Leitura registrada com segurança no Supabase.'
+    );
+  }
+
+  async function handleFinishBooking() {
+    setBookingFinished(true);
+    setBookingStep(4);
+    setBookingSaveMsg('');
+
+    if (!supabase) return;
+    const { error } = await supabase.from('appointments').insert([
+      {
+        appointment_date: selectedDay,
+        appointment_time: selectedTime,
+        patient_name: patientName.trim() || 'Não informado',
+        patient_email: patientEmail.trim() || 'não informado',
+        payment_method: paymentMethod,
+        status: 'registrado',
+      },
+    ]);
+    setBookingSaveMsg(
+      error
+        ? 'Pré-agendamento exibido na tela; não foi possível gravar no banco agora.'
+        : 'Pré-agendamento salvo no Supabase.'
+    );
+  }
+
+  async function handleSignIn(e) {
+    e.preventDefault();
+    setAuthError('');
+    if (!supabase) {
+      setAuthError('Supabase não configurado neste ambiente.');
+      return;
+    }
+    const { error } = await supabase.auth.signInWithPassword({
+      email: authEmail.trim(),
+      password: authPassword,
+    });
+    if (error) {
+      setAuthError('E-mail ou senha inválidos.');
+    }
+  }
+
+  async function handleSignOut() {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    setSavedNotes([]);
+    setSavedAppointments([]);
   }
 
   async function handleSaveNote(e) {
     e.preventDefault();
-    if (!supabase) {
-      setNoteStatus('Anotação mantida na sessão atual (configure o Supabase para persistir na nuvem).');
+    if (!clinicalNote.trim()) return;
+    if (!supabase || !session) {
+      setNoteStatus('Faça login para salvar no Supabase.');
       return;
     }
-    const { error } = await supabase.from('clinical_notes').insert([{ content: clinicalNote }]);
-    setNoteStatus(
-      error
-        ? 'Não foi possível gravar na tabela clinical_notes agora; anotação preservada na tela.'
-        : 'Anotação registrada no Supabase com sucesso.'
-    );
+    const { error } = await supabase.from('clinical_notes').insert([
+      {
+        user_id: session.user.id,
+        patient_reference: patientRef.trim() || 'Registro Geral',
+        content: clinicalNote.trim(),
+      },
+    ]);
+    if (error) {
+      setNoteStatus('Erro ao salvar anotação no Supabase.');
+    } else {
+      setClinicalNote('');
+      setNoteStatus('Anotação salva no banco com sucesso.');
+      loadClinicalData();
+    }
   }
 
   return (
@@ -310,7 +416,9 @@ export default function App() {
                   type="button"
                   onClick={() => navigateTo(item.id)}
                   className={`py-1 transition ${
-                    active ? 'font-semibold text-[#17212B] underline underline-offset-8 decoration-[#5A2632]' : 'text-[#17212B]/80 hover:text-[#17212B]'
+                    active
+                      ? 'font-semibold text-[#17212B] underline underline-offset-8 decoration-[#5A2632]'
+                      : 'text-[#17212B]/80 hover:text-[#17212B]'
                   }`}
                 >
                   {item.label}
@@ -343,7 +451,6 @@ export default function App() {
       <main className="flex-1">
         {section === 'inicio' && (
           <>
-            {/* Hero em duas colunas */}
             <section className="max-w-6xl mx-auto px-6 pt-14 pb-16">
               <div className="grid lg:grid-cols-12 gap-10 items-center">
                 <div className="lg:col-span-7">
@@ -430,7 +537,6 @@ export default function App() {
               </div>
             </section>
 
-            {/* Três Pilares */}
             <section className="max-w-6xl mx-auto px-6 py-12">
               <div className="text-center max-w-xl mx-auto mb-10">
                 <p className="text-[11px] uppercase tracking-[0.2em] text-[#5A2632] font-semibold mb-2">
@@ -482,7 +588,6 @@ export default function App() {
               </div>
             </section>
 
-            {/* Agendamento Simplificado */}
             <section className="max-w-6xl mx-auto px-6 pt-4 pb-16">
               <div
                 style={{ backgroundColor: PALETTE.marinho, color: PALETTE.creme }}
@@ -787,6 +892,7 @@ export default function App() {
                       Esta leitura tem caráter psicoeducativo e de auto-observação. Se quiser conversar sobre esses
                       pontos com escuta clínica, você pode agendar uma consulta individual.
                     </p>
+                    {quizSaveMsg && <p className="text-xs font-medium text-[#5A2632]">{quizSaveMsg}</p>}
                     <button
                       type="button"
                       onClick={() => navigateTo('agendar')}
@@ -1080,7 +1186,9 @@ export default function App() {
                 <div
                   key={s.step}
                   className={`pb-2.5 border-b-2 ${
-                    bookingStep === s.step ? 'border-[#5A2632] font-semibold text-[#5A2632]' : 'border-[#B8B0A7]/40 text-[#17212B]/55'
+                    bookingStep === s.step
+                      ? 'border-[#5A2632] font-semibold text-[#5A2632]'
+                      : 'border-[#B8B0A7]/40 text-[#17212B]/55'
                   }`}
                 >
                   {s.label}
@@ -1239,10 +1347,7 @@ export default function App() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setBookingFinished(true);
-                        setBookingStep(4);
-                      }}
+                      onClick={handleFinishBooking}
                       style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
                       className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full"
                     >
@@ -1261,9 +1366,10 @@ export default function App() {
                     Sessão reservada para {selectedDay} às {selectedTime}
                   </h2>
                   <p className="text-sm text-[#17212B]/80">
-                    Paciente: <strong>{patientName || 'Não informado'}</strong> • Forma de pagamento: <strong>{paymentMethod}</strong>.
-                    Os detalhes são encaminhados para {patientEmail || 'seu e-mail'} e ficam disponíveis na Área do Paciente.
+                    Paciente: <strong>{patientName || 'Não informado'}</strong> • Forma de pagamento:{' '}
+                    <strong>{paymentMethod}</strong>.
                   </p>
+                  {bookingSaveMsg && <p className="text-xs font-medium text-[#5A2632]">{bookingSaveMsg}</p>}
                   <button
                     type="button"
                     onClick={() => navigateTo('area-paciente')}
@@ -1282,41 +1388,141 @@ export default function App() {
           <section className="max-w-4xl mx-auto px-6 py-14 space-y-6">
             <div
               style={{ backgroundColor: PALETTE.marinho, color: PALETTE.creme }}
-              className="rounded-3xl p-8 space-y-2"
+              className="rounded-3xl p-8 flex flex-wrap items-center justify-between gap-4"
             >
-              <p style={{ color: PALETTE.rose }} className="text-[11px] uppercase tracking-[0.2em] font-semibold">
-                Acesso Reservado ao Profissional
-              </p>
-              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-semibold">
-                Painel Clínico • Psicólogo Ronald (CRP 05/55133)
-              </h1>
-              <p className="text-xs text-[#F3EEE7]/75">
-                Rota privada da aplicação: acesse diretamente por <code>#painel-clinico</code> sem exposição na
-                navegação pública.
-              </p>
+              <div className="space-y-1">
+                <p style={{ color: PALETTE.rose }} className="text-[11px] uppercase tracking-[0.2em] font-semibold">
+                  Acesso Reservado ao Profissional
+                </p>
+                <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-semibold">
+                  Painel Clínico • Psicólogo Ronald (CRP 05/55133)
+                </h1>
+              </div>
+              {session && (
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="text-xs uppercase tracking-wider px-4 py-2 rounded-full border border-[#F3EEE7]/30"
+                >
+                  Sair
+                </button>
+              )}
             </div>
 
-            <form
-              onSubmit={handleSaveNote}
-              style={{ backgroundColor: PALETTE.superficie }}
-              className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-4"
-            >
-              <label className="block text-sm font-semibold">Registro de Evolução / Observação Clínica</label>
-              <textarea
-                rows={5}
-                value={clinicalNote}
-                onChange={(e) => setClinicalNote(e.target.value)}
-                className="w-full p-4 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
-              />
-              <button
-                type="submit"
-                style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full"
+            {!session ? (
+              <form
+                onSubmit={handleSignIn}
+                style={{ backgroundColor: PALETTE.superficie }}
+                className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-4 max-w-md"
               >
-                Salvar Anotação
-              </button>
-              {noteStatus && <p className="text-sm font-medium text-[#5A2632]">{noteStatus}</p>}
-            </form>
+                <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                  Entrar no Painel Clínico
+                </h2>
+                <p className="text-xs text-[#17212B]/75">
+                  Use o e-mail e a senha cadastrados na autenticação do Supabase.
+                </p>
+                <input
+                  type="email"
+                  required
+                  placeholder="Seu e-mail"
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                />
+                <input
+                  type="password"
+                  required
+                  placeholder="Sua senha"
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                  className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                />
+                {authError && <p className="text-xs text-[#5A2632] font-medium">{authError}</p>}
+                <button
+                  type="submit"
+                  style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
+                  className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full"
+                >
+                  Acessar Painel
+                </button>
+              </form>
+            ) : (
+              <div className="space-y-6">
+                <form
+                  onSubmit={handleSaveNote}
+                  style={{ backgroundColor: PALETTE.superficie }}
+                  className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-4"
+                >
+                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                    Nova Anotação Clínica
+                  </h2>
+                  <input
+                    type="text"
+                    placeholder="Identificação / referência do caso (opcional)"
+                    value={patientRef}
+                    onChange={(e) => setPatientRef(e.target.value)}
+                    className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                  />
+                  <textarea
+                    rows={4}
+                    placeholder="Escreva a observação ou evolução clínica..."
+                    value={clinicalNote}
+                    onChange={(e) => setClinicalNote(e.target.value)}
+                    className="w-full p-4 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                  />
+                  <button
+                    type="submit"
+                    style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
+                    className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full"
+                  >
+                    Salvar no Supabase
+                  </button>
+                  {noteStatus && <p className="text-sm font-medium text-[#5A2632]">{noteStatus}</p>}
+                </form>
+
+                <div
+                  style={{ backgroundColor: PALETTE.superficie }}
+                  className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-3"
+                >
+                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                    Registros Salvos ({savedNotes.length})
+                  </h2>
+                  {savedNotes.length === 0 ? (
+                    <p className="text-xs text-[#17212B]/70">Nenhuma anotação registrada ainda.</p>
+                  ) : (
+                    savedNotes.map((n) => (
+                      <div key={n.id} className="rounded-2xl p-4 bg-[#F3EEE7]/70 border border-[#B8B0A7]/30 space-y-1">
+                        <p className="text-xs font-semibold text-[#5A2632]">{n.patient_reference || 'Registro Geral'}</p>
+                        <p className="text-sm text-[#17212B]/85">{n.content}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div
+                  style={{ backgroundColor: PALETTE.superficie }}
+                  className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-3"
+                >
+                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                    Pré-Agendamentos Recebidos ({savedAppointments.length})
+                  </h2>
+                  {savedAppointments.length === 0 ? (
+                    <p className="text-xs text-[#17212B]/70">Nenhum pré-agendamento registrado ainda.</p>
+                  ) : (
+                    savedAppointments.map((a) => (
+                      <div key={a.id} className="rounded-2xl p-4 bg-[#F3EEE7]/70 border border-[#B8B0A7]/30 text-xs space-y-1">
+                        <p className="font-semibold text-sm">
+                          {a.appointment_date} às {a.appointment_time} — {a.patient_name}
+                        </p>
+                        <p className="text-[#17212B]/75">
+                          E-mail: {a.patient_email} • Pagamento: {a.payment_method} • Status: {a.status}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
           </section>
         )}
 
