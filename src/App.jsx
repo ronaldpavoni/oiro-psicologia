@@ -11,6 +11,9 @@ const PALETTE = {
   cinza: '#B8B0A7',
 };
 
+const STORAGE_APPOINTMENT_KEY = 'oiro_psicologia_latest_appointment';
+const STORAGE_HISTORY_KEY = 'oiro_psicologia_session_history';
+
 const PILLARS = [
   {
     id: 'relacionamentos',
@@ -144,6 +147,20 @@ const BOOKING_DAYS = [
   { label: '17/11/2026 (Terça)', slots: ['09:30', '11:30', '14:30', '17:00'] },
 ];
 
+const DEFAULT_APPOINTMENT = {
+  patient_name: 'Mariana Souza',
+  appointment_date: '12/11/2026 (Quinta)',
+  appointment_time: '14:00',
+  modality: 'Psicoterapia Individual Online',
+  payment_method: 'PIX',
+  status: 'Confirmada',
+};
+
+const DEFAULT_HISTORY = [
+  { title: 'Sessão de Psicoterapia (05/11/2026)', meta: 'Valor: R$ 220,00 • Status: Concluída' },
+  { title: 'Sessão de Psicoterapia (29/10/2026)', meta: 'Valor: R$ 220,00 • Status: Concluída' },
+];
+
 const VALID_SECTIONS = [
   'inicio',
   'terapia-online',
@@ -157,6 +174,174 @@ const VALID_SECTIONS = [
   'privacidade',
   'termos',
 ];
+
+function readStoredAppointment() {
+  if (typeof window === 'undefined') return DEFAULT_APPOINTMENT;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_APPOINTMENT_KEY);
+    if (!raw) return DEFAULT_APPOINTMENT;
+    const parsed = JSON.parse(raw);
+    return { ...DEFAULT_APPOINTMENT, ...parsed };
+  } catch {
+    return DEFAULT_APPOINTMENT;
+  }
+}
+
+function readStoredHistory() {
+  if (typeof window === 'undefined') return DEFAULT_HISTORY;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_HISTORY_KEY);
+    if (!raw) return DEFAULT_HISTORY;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_HISTORY;
+  } catch {
+    return DEFAULT_HISTORY;
+  }
+}
+
+function getTransformedScore(item, rawAnswers) {
+  const raw = rawAnswers[item.id] ?? 3;
+  return item.invert ? 6 - raw : raw;
+}
+
+function buildNarrativeInsight(rawAnswers, averages) {
+  const byId = Object.fromEntries(averages.map((a) => [a.id, a.avg]));
+  const relAvg = byId.relacionamentos ?? 3;
+  const carAvg = byId.carreira ?? 3;
+  const pesAvg = byId['vida-pessoal'] ?? 3;
+  const difAvg = byId['situacoes-dificeis'] ?? 3;
+  const dirAvg = byId.direcao ?? 3;
+
+  const s1 = getTransformedScore({ id: 1, invert: false }, rawAnswers);
+  const s2 = getTransformedScore({ id: 2, invert: false }, rawAnswers);
+  const s6 = getTransformedScore({ id: 6, invert: true }, rawAnswers);
+  const s9 = getTransformedScore({ id: 9, invert: true }, rawAnswers);
+  const s11 = getTransformedScore({ id: 11, invert: true }, rawAnswers);
+  const s13 = getTransformedScore({ id: 13, invert: false }, rawAnswers);
+  const s15 = getTransformedScore({ id: 15, invert: false }, rawAnswers);
+  const s17 = getTransformedScore({ id: 17, invert: true }, rawAnswers);
+  const s19 = getTransformedScore({ id: 19, invert: false }, rawAnswers);
+
+  const allBelow25 = averages.every((a) => a.avg < 2.5);
+
+  if (allBelow25) {
+    return {
+      code: 'Devolutiva 8',
+      title: 'Alinhamento Funcional e Manutenção Consciente',
+      reading:
+        'Suas respostas indicam um repertório consistente de flexibilidade psicológica: você tende a reconhecer limites, sustentar escolhas e lidar com desconfortos sem entrar em longos ciclos de evitação.',
+      attention:
+        'Mesmo em momentos mais estáveis, o risco sutil é relaxar na auto-observação quando a rotina acelera ou quando surgem mudanças inesperadas.',
+      reflection:
+        'O que você pode fazer nesta semana para preservar aquilo que já funciona bem sem transformar constância em rigidez?',
+      nextStep:
+        'Se quiser aprofundar clareza de valores ou sustentar metas de longo prazo, explore os cursos ou agende uma conversa pontual.',
+    };
+  }
+
+  if (relAvg > 3.5 && (s1 >= 4 || s2 >= 4)) {
+    return {
+      code: 'Devolutiva 1',
+      title: 'Sobrecarga e Evitação em Relacionamentos',
+      reading:
+        'Seu momento sugere desgaste relacional associado à dificuldade de posicionar limites ou expressar necessidades quando há risco de atrito ou frustração.',
+      attention:
+        'Engolir o que importa para manter a paz imediata costuma aliviar no curto prazo, mas acumula ressentimento e distância emocional.',
+      reflection:
+        'Em qual conversa recente você adiou dizer o que pensava ou sentia — e o que estava tentando evitar ao fazer isso?',
+      nextStep:
+        'Considere experimentar uma pequena conversa honesta com limite claro ou agendar uma sessão para investigar seus padrões de vínculo.',
+    };
+  }
+
+  if (carAvg > 3.5 && (s6 >= 4 || s9 >= 4)) {
+    return {
+      code: 'Devolutiva 2',
+      title: 'Procrastinação e Incerteza Profissional',
+      reading:
+        'Os indicadores apontam para hesitação, adiamento ou autocobrança elevada diante de decisões e entregas profissionais.',
+      attention:
+        'Quando o medo de errar ou de não corresponder pesa demais, adiar parece proteger momentaneamente, mas amplia a sensação de atraso e tensão.',
+      reflection:
+        'Qual passo pequeno e concreto você poderia dar hoje na sua carreira mesmo sem ter 100% de certeza do resultado?',
+      nextStep:
+        'Veja o curso focado em carreira e escolhas ou agende uma consulta para organizar seus critérios de decisão.',
+    };
+  }
+
+  if (pesAvg > 3.5 && (s9 >= 4 || s11 >= 4)) {
+    return {
+      code: 'Devolutiva 3',
+      title: 'Desconexão de Valores e Automação',
+      reading:
+        'Sua leitura destaca um funcionamento mais automático no dia a dia, com menos espaço vivido para aquilo que traz vitalidade e sentido pessoal.',
+      attention:
+        'Viver no piloto automático reduz o atrito imediato, mas afasta você do contato com o que realmente importa fora das obrigações.',
+      reflection:
+        'Se a sua agenda das últimas semanas refletisse o que você valoriza, o que precisaria ganhar espaço já nos próximos dias?',
+      nextStep:
+        'Escolha um pequeno momento intencional de presença na sua rotina ou marque uma conversa para redefinir prioridades.',
+    };
+  }
+
+  if (difAvg > 3.5 && (s13 >= 4 || s15 >= 4)) {
+    return {
+      code: 'Devolutiva 4',
+      title: 'Alta Rigidez e Fusão Cognitiva',
+      reading:
+        'Há sinais de esforço intenso para controlar, afastar ou resolver imediatamente pensamentos e emoções difíceis antes de agir.',
+      attention:
+        'Lutar contra o desconforto interno costuma consumir energia valiosa e estreitar suas opções de ação em momentos de insegurança.',
+      reflection:
+        'Quando surge um pensamento duro ou ansioso, como seria tratá-lo como um evento mental passageiro em vez de uma ordem literal?',
+      nextStep:
+        'Praticar observação sem julgamento e buscar acompanhamento clínico pode ajudar a ampliar sua margem de escolha.',
+    };
+  }
+
+  if (dirAvg > 3.5 && s17 >= 4) {
+    return {
+      code: 'Devolutiva 5',
+      title: 'Desorientação de Futuro e Metas',
+      reading:
+        'O resultado sugere dúvida sobre direções de médio e longo prazo e dificuldade de sustentar um rumo estável em meio às demandas.',
+      attention:
+        'Sem um norte claro, cada convite ou urgência externa pode puxar você para direções diferentes, gerando dispersão.',
+      reflection:
+        'Qual direção de vida você gostaria de estar construindo daqui a 6 meses, independentemente de oscilações de humor?',
+      nextStep:
+        'Use este recorte como ponto de partida para organizar suas metas ou agende uma sessão inicial.',
+    };
+  }
+
+  if (s19 >= 4) {
+    return {
+      code: 'Devolutiva 6',
+      title: 'Conflito de Expectativas Externas vs. Internas',
+      reading:
+        'Suas respostas indicam forte peso de expectativas alheias ou busca de validação externa orientando escolhas do dia a dia.',
+      attention:
+        'Priorizar o que os outros esperam pode gerar aprovação momentânea, mas deixar suas próprias necessidades em segundo plano.',
+      reflection:
+        'Onde você está dizendo "sim" por expectativa externa quando, por dentro, gostaria de dizer "não" ou perguntar melhor?',
+      nextStep:
+        'A escuta clínica ajuda a diferenciar expectativas herdadas das suas escolhas genuínas.',
+    };
+  }
+
+  return {
+    code: 'Devolutiva 7',
+    title: 'Perfil de Transição e Busca de Reestruturação',
+    reading:
+      'Você parece estar atravessando um momento de reorganização, com alternância entre pontos de tensão e abertura para ajustar caminhos.',
+    attention:
+      'Fases de transição pedem paciência com o processo: tentar resolver tudo de uma vez pode gerar cansaço desnecessário.',
+    reflection:
+      'O que está mudando de verdade na sua vida agora — e qual ajuste simples tornaria essa transição mais sustentável?',
+    nextStep:
+      'Explore os conteúdos temáticos ou agende uma consulta para estruturar esse momento com mais clareza.',
+  };
+}
 
 function PillarIcon({ type }) {
   if (type === 'relacionamentos') {
@@ -193,7 +378,7 @@ export default function App() {
   const [showQuizResult, setShowQuizResult] = useState(false);
   const [quizSaveMsg, setQuizSaveMsg] = useState('');
 
-  // Agendamento
+  // Agendamento e Área do Paciente
   const [bookingStep, setBookingStep] = useState(1);
   const [selectedDay, setSelectedDay] = useState(BOOKING_DAYS[0].label);
   const [selectedTime, setSelectedTime] = useState('14:00');
@@ -203,6 +388,8 @@ export default function App() {
   const [paymentMethod, setPaymentMethod] = useState('PIX');
   const [bookingFinished, setBookingFinished] = useState(false);
   const [bookingSaveMsg, setBookingSaveMsg] = useState('');
+  const [latestAppointment, setLatestAppointment] = useState(readStoredAppointment);
+  const [sessionHistory, setSessionHistory] = useState(readStoredHistory);
 
   // Autenticação e Painel Clínico
   const [session, setSession] = useState(null);
@@ -271,18 +458,16 @@ export default function App() {
 
   const blockAverages = useMemo(() => {
     return QUIZ_BLOCKS.map((block) => {
-      const scores = block.items.map((item) => {
-        const raw = answers[item.id] ?? 3;
-        return item.invert ? 6 - raw : raw;
-      });
+      const scores = block.items.map((item) => getTransformedScore(item, answers));
       const avg = scores.reduce((acc, v) => acc + v, 0) / scores.length;
       return { id: block.id, label: block.label, avg: Number(avg.toFixed(2)) };
     });
   }, [answers]);
 
-  const topBlock = useMemo(() => {
-    return [...blockAverages].sort((a, b) => b.avg - a.avg)[0];
-  }, [blockAverages]);
+  const narrativeInsight = useMemo(
+    () => buildNarrativeInsight(answers, blockAverages),
+    [answers, blockAverages]
+  );
 
   function handleAnswerChange(itemId, value) {
     setAnswers((prev) => ({ ...prev, [itemId]: value }));
@@ -293,13 +478,13 @@ export default function App() {
     setShowQuizResult(true);
     setQuizSaveMsg('');
 
-    if (!supabase || !topBlock) return;
+    if (!supabase) return;
     const { error } = await supabase.from('quiz_responses').insert([
       {
         answers,
         block_averages: blockAverages,
-        top_context: topBlock.label,
-        top_average: topBlock.avg,
+        top_context: narrativeInsight.title,
+        top_average: Math.max(...blockAverages.map((b) => b.avg)),
       },
     ]);
     setQuizSaveMsg(
@@ -310,16 +495,44 @@ export default function App() {
   }
 
   async function handleFinishBooking() {
+    const cleanName = patientName.trim() || 'Paciente';
+    const nextAppointment = {
+      patient_name: cleanName,
+      appointment_date: selectedDay,
+      appointment_time: selectedTime,
+      modality: 'Psicoterapia Individual Online',
+      payment_method: paymentMethod,
+      status: 'Agendada',
+    };
+    const nextHistory = [
+      {
+        title: `Sessão Agendada (${selectedDay.split(' ')[0]} às ${selectedTime}) • ${cleanName}`,
+        meta: `Valor: R$ 220,00 • Pagamento: ${paymentMethod} • Status: Registrada`,
+      },
+      ...sessionHistory,
+    ];
+
+    setLatestAppointment(nextAppointment);
+    setSessionHistory(nextHistory);
     setBookingFinished(true);
     setBookingStep(4);
     setBookingSaveMsg('');
+
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(STORAGE_APPOINTMENT_KEY, JSON.stringify(nextAppointment));
+        window.localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(nextHistory));
+      } catch {
+        // Ignora falhas de armazenamento local
+      }
+    }
 
     if (!supabase) return;
     const { error } = await supabase.from('appointments').insert([
       {
         appointment_date: selectedDay,
         appointment_time: selectedTime,
-        patient_name: patientName.trim() || 'Não informado',
+        patient_name: cleanName,
         patient_email: patientEmail.trim() || 'não informado',
         payment_method: paymentMethod,
         status: 'registrado',
@@ -327,8 +540,8 @@ export default function App() {
     ]);
     setBookingSaveMsg(
       error
-        ? 'Pré-agendamento exibido na tela; não foi possível gravar no banco agora.'
-        : 'Pré-agendamento salvo no Supabase.'
+        ? 'Pré-agendamento atualizado na tela; não foi possível gravar no banco agora.'
+        : 'Pré-agendamento salvo no Supabase e refletido na Área do Paciente.'
     );
   }
 
@@ -877,20 +1090,49 @@ export default function App() {
                   </button>
                 </form>
 
-                {showQuizResult && topBlock && (
+                {showQuizResult && (
                   <div
                     style={{ backgroundColor: PALETTE.superficie, borderColor: PALETTE.vinho }}
-                    className="rounded-3xl p-8 border-2 space-y-4"
+                    className="rounded-3xl p-8 border-2 space-y-5"
                   >
-                    <p className="text-[11px] uppercase tracking-[0.2em] text-[#5A2632] font-semibold">
-                      Leitura Psicoeducativa
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[11px] uppercase tracking-[0.2em] text-[#5A2632] font-semibold">
+                        Leitura Psicoeducativa • {narrativeInsight.code}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {blockAverages.map((b) => (
+                          <span
+                            key={b.id}
+                            className="text-[11px] px-2.5 py-1 rounded-full bg-[#F3EEE7] border border-[#B8B0A7]/40"
+                          >
+                            {b.label}: <strong>{b.avg}</strong>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
                     <h3 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-semibold">
-                      Área em maior destaque: {topBlock.label} (média {topBlock.avg})
+                      {narrativeInsight.title}
                     </h3>
-                    <p className="text-sm leading-relaxed text-[#17212B]/85">
-                      Esta leitura tem caráter psicoeducativo e de auto-observação. Se quiser conversar sobre esses
-                      pontos com escuta clínica, você pode agendar uma consulta individual.
+
+                    <div className="space-y-3 text-sm leading-relaxed text-[#17212B]/85">
+                      <p>
+                        <strong>Leitura do momento:</strong> {narrativeInsight.reading}
+                      </p>
+                      <p>
+                        <strong>Pontos de atenção:</strong> {narrativeInsight.attention}
+                      </p>
+                      <p className="rounded-2xl p-4 bg-[#F3EEE7]/80 border border-[#B8B0A7]/30">
+                        <strong className="text-[#5A2632]">Convite à reflexão:</strong> {narrativeInsight.reflection}
+                      </p>
+                      <p>
+                        <strong>Próximos passos:</strong> {narrativeInsight.nextStep}
+                      </p>
+                    </div>
+
+                    <p className="text-xs text-[#17212B]/65">
+                      Esta leitura tem caráter psicoeducativo e de auto-observação (não constitui diagnóstico ou teste
+                      psicométrico).
                     </p>
                     {quizSaveMsg && <p className="text-xs font-medium text-[#5A2632]">{quizSaveMsg}</p>}
                     <button
@@ -1036,7 +1278,7 @@ export default function App() {
                   Área do Paciente
                 </p>
                 <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-semibold">
-                  Olá, Mariana Souza
+                  Olá, {latestAppointment.patient_name}
                 </h1>
                 <p className="text-xs text-[#17212B]/65">Psicólogo Responsável: Ronald (CRP 05/55133)</p>
               </div>
@@ -1060,14 +1302,16 @@ export default function App() {
                       Próxima Consulta Agendada
                     </span>
                     <span className="text-[10px] uppercase tracking-wider px-3 py-1 rounded-full bg-[#F3EEE7]/15">
-                      Confirmada
+                      {latestAppointment.status}
                     </span>
                   </div>
                   <p style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-semibold">
-                    {selectedDay.split(' ')[0]} <span style={{ color: PALETTE.rose }}>às {selectedTime}</span>
+                    {latestAppointment.appointment_date.split(' ')[0]}{' '}
+                    <span style={{ color: PALETTE.rose }}>às {latestAppointment.appointment_time}</span>
                   </p>
                   <div className="text-xs text-[#F3EEE7]/80 space-y-1">
-                    <p><strong>Modalidade:</strong> Psicoterapia Individual Online</p>
+                    <p><strong>Paciente:</strong> {latestAppointment.patient_name}</p>
+                    <p><strong>Modalidade:</strong> {latestAppointment.modality}</p>
                     <p><strong>Profissional:</strong> Ronald (CRP 05/55133)</p>
                   </div>
                   <button
@@ -1087,10 +1331,7 @@ export default function App() {
                   <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
                     Histórico de Sessões &amp; Recibos
                   </h2>
-                  {[
-                    { title: 'Sessão de Psicoterapia (05/11/2026)', meta: 'Valor: R$ 220,00 • Status: Concluída' },
-                    { title: 'Sessão de Psicoterapia (29/10/2026)', meta: 'Valor: R$ 220,00 • Status: Concluída' },
-                  ].map((item, idx) => (
+                  {sessionHistory.map((item, idx) => (
                     <div
                       key={idx}
                       className="rounded-2xl p-4 bg-[#F3EEE7]/60 border border-[#B8B0A7]/25 flex items-center justify-between gap-4"
@@ -1366,7 +1607,7 @@ export default function App() {
                     Sessão reservada para {selectedDay} às {selectedTime}
                   </h2>
                   <p className="text-sm text-[#17212B]/80">
-                    Paciente: <strong>{patientName || 'Não informado'}</strong> • Forma de pagamento:{' '}
+                    Paciente: <strong>{patientName.trim() || 'Paciente'}</strong> • Forma de pagamento:{' '}
                     <strong>{paymentMethod}</strong>.
                   </p>
                   {bookingSaveMsg && <p className="text-xs font-medium text-[#5A2632]">{bookingSaveMsg}</p>}
