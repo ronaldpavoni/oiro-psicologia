@@ -148,7 +148,6 @@ const FALLBACK_BOOKING_DAYS = [
 const VALID_SECTIONS = [
   'inicio',
   'terapia-online',
-  'temas',
   'questionario',
   'cursos',
   'sobre-ro',
@@ -410,11 +409,10 @@ function EmbeddedVideoPlayer({ roomUrl, title, onClose }) {
 
 export default function App() {
   const [section, setSection] = useState('inicio');
-  const [selectedPillarId, setSelectedPillarId] = useState('relacionamentos');
 
-  // Questionário dividido em etapas por bloco
+  // Questionário: uma pergunta por vez
   const [quizStarted, setQuizStarted] = useState(false);
-  const [quizBlockIndex, setQuizBlockIndex] = useState(0);
+  const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
   const [quizRespondentName, setQuizRespondentName] = useState('');
   const [quizRespondentEmail, setQuizRespondentEmail] = useState('');
   const [quizFormError, setQuizFormError] = useState('');
@@ -991,13 +989,19 @@ export default function App() {
     [bookingDaysList, selectedDay]
   );
 
-  const activePillar = useMemo(
-    () => PILLARS.find((p) => p.id === selectedPillarId) || PILLARS[0],
-    [selectedPillarId]
-  );
+  // Lista plana de todas as perguntas para avançar de 1 em 1
+  const flatQuestions = useMemo(() => {
+    return QUIZ_BLOCKS.flatMap((block) =>
+      block.items.map((item) => ({
+        ...item,
+        blockId: block.id,
+        blockLabel: block.label,
+      }))
+    );
+  }, []);
 
-  const allItems = useMemo(() => QUIZ_BLOCKS.flatMap((b) => b.items), []);
-  const activeQuizBlock = QUIZ_BLOCKS[quizBlockIndex] || QUIZ_BLOCKS[0];
+  const currentQuestion = flatQuestions[currentQuestionIdx] || flatQuestions[0];
+  const allQuestionsAnswered = flatQuestions.every((q) => Boolean(answers[q.id]));
 
   const blockAverages = useMemo(() => {
     return QUIZ_BLOCKS.map((block) => {
@@ -1014,6 +1018,9 @@ export default function App() {
 
   function handleAnswerChange(itemId, value) {
     setAnswers((prev) => ({ ...prev, [itemId]: value }));
+    if (currentQuestionIdx < flatQuestions.length - 1) {
+      setCurrentQuestionIdx((prev) => prev + 1);
+    }
   }
 
   async function handleQuizSubmit(e) {
@@ -1270,11 +1277,9 @@ export default function App() {
             </span>
           </button>
 
-          <nav className="flex flex-wrap items-center gap-6 text-[12px] tracking-[0.6px] font-medium">
+          <nav className="flex flex-wrap items-center gap-7 text-[12px] tracking-[0.6px] font-medium">
             {[
-              { id: 'inicio', label: 'Início' },
               { id: 'terapia-online', label: 'Terapia Online' },
-              { id: 'temas', label: 'Temas' },
               { id: 'questionario', label: 'Questionário' },
               { id: 'cursos', label: 'Cursos' },
               { id: 'sobre-ro', label: 'Sobre o Rô' },
@@ -1301,17 +1306,19 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigateTo('area-paciente')}
-              className="text-[12px] tracking-[0.6px] font-semibold px-4 py-2 rounded-full border border-[#17212B]/30 bg-transparent hover:bg-[#17212B] hover:text-[#F3EEE7] transition"
+              className="inline-flex items-center gap-1.5 text-[12px] tracking-[0.6px] font-semibold px-4 py-2 rounded-full border border-[#17212B]/30 bg-transparent hover:bg-[#17212B] hover:text-[#F3EEE7] transition"
             >
-              ÁREA DO PACIENTE
+              <span aria-hidden="true">👤</span>
+              <span>ÁREA DO PACIENTE</span>
             </button>
             <button
               type="button"
               onClick={() => navigateTo('agendar')}
               style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-              className="text-[12px] tracking-[0.6px] font-semibold px-5 py-2.5 rounded-full shadow-sm hover:opacity-90 transition"
+              className="inline-flex items-center gap-1.5 text-[12px] tracking-[0.6px] font-semibold px-5 py-2.5 rounded-full shadow-sm hover:opacity-90 transition"
             >
-              AGENDAR CONSULTA
+              <span aria-hidden="true">📅</span>
+              <span>AGENDAR CONSULTA</span>
             </button>
           </div>
         </div>
@@ -1357,9 +1364,10 @@ export default function App() {
                       type="button"
                       onClick={() => navigateTo('agendar')}
                       style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                      className="text-[12px] tracking-[0.6px] font-semibold px-8 py-4 rounded-full shadow-md hover:opacity-90 transition"
+                      className="inline-flex items-center gap-2 text-[12px] tracking-[0.6px] font-semibold px-8 py-4 rounded-full shadow-md hover:opacity-90 transition"
                     >
-                      AGENDAR CONSULTA ONLINE →
+                      <span aria-hidden="true">📅</span>
+                      <span>AGENDAR CONSULTA ONLINE →</span>
                     </button>
                     <button
                       type="button"
@@ -1397,8 +1405,8 @@ export default function App() {
                         <p className="text-sm font-semibold">Psicólogo Ronald</p>
                         <p className="text-xs text-[#F3EEE7]/70">CRP 05/55133 • Atendimento Adulto</p>
                       </div>
-                      <span className="w-9 h-9 rounded-full bg-[#F3EEE7]/10 flex items-center justify-center text-xs">
-                        Rô
+                      <span className="w-9 h-9 rounded-full bg-[#F3EEE7]/10 flex items-center justify-center text-sm">
+                        👤
                       </span>
                     </div>
                   </div>
@@ -1423,7 +1431,7 @@ export default function App() {
                 {PILLARS.map((pillar) => (
                   <div
                     key={pillar.id}
-                    className="rounded-2xl p-8 bg-white/70 border border-[#B8B0A7]/30 shadow-sm flex flex-col justify-between min-h-[314px]"
+                    className="rounded-2xl p-8 bg-white/70 border border-[#B8B0A7]/30 shadow-sm flex flex-col justify-between min-h-[290px]"
                   >
                     <div>
                       <div
@@ -1438,19 +1446,8 @@ export default function App() {
                       >
                         {pillar.title}
                       </h3>
-                      <p className="text-sm leading-relaxed text-[#17212B]/80 mb-6">{pillar.summary}</p>
+                      <p className="text-sm leading-relaxed text-[#17212B]/80">{pillar.summary}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedPillarId(pillar.id);
-                        navigateTo('temas');
-                      }}
-                      style={{ color: PALETTE.vinho }}
-                      className="text-xs uppercase tracking-wider font-semibold text-left hover:underline"
-                    >
-                      Explorar pilar →
-                    </button>
                   </div>
                 ))}
               </div>
@@ -1550,70 +1547,6 @@ export default function App() {
           </section>
         )}
 
-        {section === 'temas' && (
-          <section className="max-w-5xl mx-auto px-6 py-14">
-            <div className="text-center mb-8">
-              <p className="text-[11px] uppercase tracking-[0.2em] text-[#5A2632] font-semibold mb-2">
-                Pilares Editoriais
-              </p>
-              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-5xl font-normal leading-none mt-4 mb-2">
-                Explorando os Temas
-              </h1>
-              <p
-                style={{ fontFamily: "'Cormorant Garamond', serif", color: PALETTE.vinho }}
-                className="text-xl italic mb-7"
-              >
-                Conflitos, transições e escolhas que moldam a nossa experiência cotidiana.
-              </p>
-
-              <div className="flex flex-wrap justify-center gap-6">
-                {PILLARS.map((pillar) => {
-                  const selected = pillar.id === activePillar.id;
-                  return (
-                    <button
-                      key={pillar.id}
-                      type="button"
-                      onClick={() => setSelectedPillarId(pillar.id)}
-                      style={{
-                        backgroundColor: selected ? PALETTE.vinho : 'rgba(255, 255, 255, 0.6)',
-                        color: selected ? PALETTE.creme : PALETTE.marinho,
-                      }}
-                      className="inline-flex items-center gap-2 text-[12px] uppercase tracking-[0.6px] font-semibold px-5 py-3 rounded-full border border-[#B8B0A7]/30 shadow-sm transition"
-                    >
-                      <PillarIcon type={pillar.id} />
-                      <span>{pillar.title}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="rounded-2xl p-12 mt-12 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-5">
-              <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-normal leading-9">
-                {activePillar.heading}
-              </h2>
-              {activePillar.details.map((paragraph, idx) => (
-                <p key={idx} className="text-sm sm:text-base leading-relaxed text-[#17212B]/85">
-                  {paragraph}
-                </p>
-              ))}
-              <div className="pt-5 border-t border-[#B8B0A7]/35 flex flex-wrap items-center justify-between gap-4">
-                <span className="text-xs sm:text-sm text-[#17212B]/70">
-                  Deseja investigar como esse tema se manifesta na sua rotina?
-                </span>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('questionario')}
-                  style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                  className="text-[12px] tracking-[0.6px] font-semibold px-6 py-3.5 rounded-full"
-                >
-                  FAZER O QUESTIONÁRIO GRATUITO
-                </button>
-              </div>
-            </div>
-          </section>
-        )}
-
         {section === 'questionario' && (
           <section className="max-w-3xl mx-auto px-6 py-14">
             {!quizStarted ? (
@@ -1638,8 +1571,8 @@ export default function App() {
                 </p>
 
                 <p className="text-sm sm:text-base leading-relaxed text-[#17212B]/80">
-                  Responda algumas perguntas sobre seu momento atual em etapas curtas por tema. Ao final, você recebe
-                  uma devolutiva para observar quais áreas podem estar pedindo atenção. Leva cerca de 3 a 5 minutos.
+                  Responda uma pergunta por vez sobre seu momento atual. Ao final, você recebe uma devolutiva para
+                  observar quais áreas podem estar pedindo atenção. Leva cerca de 3 a 5 minutos.
                 </p>
 
                 <div className="rounded-xl p-5 bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 space-y-1">
@@ -1653,11 +1586,12 @@ export default function App() {
                 </div>
 
                 <div className="pt-4 border-t border-[#B8B0A7]/35 flex flex-wrap items-center justify-between gap-4">
-                  <span className="text-xs text-[#17212B]/65">5 etapas temáticas • 20 itens</span>
+                  <span className="text-xs text-[#17212B]/65">{flatQuestions.length} perguntas • Uma por vez</span>
                   <button
                     type="button"
                     onClick={() => {
-                      setQuizBlockIndex(0);
+                      setCurrentQuestionIdx(0);
+                      setShowQuizResult(false);
                       setQuizStarted(true);
                     }}
                     style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
@@ -1672,7 +1606,7 @@ export default function App() {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.2em] text-[#5A2632] font-semibold">
-                      Etapa {quizBlockIndex + 1} de {QUIZ_BLOCKS.length} • {activeQuizBlock.label}
+                      {currentQuestion.blockLabel} • Pergunta {currentQuestionIdx + 1} de {flatQuestions.length}
                     </p>
                     <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-normal">
                       Como você está?
@@ -1690,134 +1624,111 @@ export default function App() {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-5 gap-2">
-                  {QUIZ_BLOCKS.map((blk, idx) => {
-                    const isCurrent = idx === quizBlockIndex;
-                    const isCompleted = blk.items.every((it) => Boolean(answers[it.id]));
-                    return (
-                      <button
-                        key={blk.id}
-                        type="button"
-                        onClick={() => setQuizBlockIndex(idx)}
-                        style={{
-                          backgroundColor: isCurrent ? PALETTE.vinho : isCompleted ? PALETTE.marinho : 'rgba(255,255,255,0.6)',
-                          color: isCurrent || isCompleted ? PALETTE.creme : PALETTE.marinho,
-                        }}
-                        className="py-2 px-2 rounded-full text-[11px] font-medium border border-[#B8B0A7]/30 truncate transition"
-                      >
-                        {idx + 1}. {blk.label}
-                      </button>
-                    );
-                  })}
+                <div className="w-full h-2 rounded-full bg-[#B8B0A7]/30 overflow-hidden">
+                  <div
+                    style={{
+                      width: `${((currentQuestionIdx + 1) / flatQuestions.length) * 100}%`,
+                      backgroundColor: PALETTE.vinho,
+                    }}
+                    className="h-full transition-all duration-200"
+                  />
                 </div>
 
-                <form onSubmit={handleQuizSubmit} className="space-y-6">
-                  <div className="rounded-2xl p-8 sm:p-10 bg-white/90 border border-[#B8B0A7]/30 shadow-sm space-y-6">
-                    <div className="flex items-center justify-between gap-2 border-b border-[#B8B0A7]/30 pb-4">
-                      <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-normal">
-                        {activeQuizBlock.label}
-                      </h2>
-                      <span className="text-xs text-[#17212B]/65">
-                        {Object.keys(answers).length}/{allItems.length} respondidas no total
-                      </span>
-                    </div>
+                <div className="rounded-2xl p-8 sm:p-10 bg-white/90 border border-[#B8B0A7]/30 shadow-sm space-y-6">
+                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl sm:text-3xl font-normal leading-9">
+                    &ldquo;{currentQuestion.text}&rdquo;
+                  </h2>
 
-                    {activeQuizBlock.items.map((item) => (
-                      <div key={item.id} className="space-y-3 pt-2">
-                        <h3 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal leading-8">
-                          {item.id}. &ldquo;{item.text}&rdquo;
-                        </h3>
-                        <div className="space-y-3">
-                          {SCALE_OPTIONS.map((opt) => {
-                            const active = answers[item.id] === opt.value;
-                            return (
-                              <button
-                                key={opt.value}
-                                type="button"
-                                onClick={() => handleAnswerChange(item.id, opt.value)}
-                                style={{
-                                  backgroundColor: active ? PALETTE.vinho : 'rgba(243, 238, 231, 0.4)',
-                                  color: active ? PALETTE.creme : PALETTE.marinho,
-                                }}
-                                className="w-full text-left px-4 py-4 rounded-xl border border-[#B8B0A7]/30 text-sm font-medium transition flex items-center justify-between"
-                              >
-                                <span>
-                                  <strong>{opt.value}</strong> — {opt.label}
-                                </span>
-                                {active && <span className="text-xs">Selecionado</span>}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ))}
-
-                    <div className="pt-4 border-t border-[#B8B0A7]/30 flex flex-wrap items-center justify-between gap-3">
-                      <button
-                        type="button"
-                        disabled={quizBlockIndex === 0}
-                        onClick={() => setQuizBlockIndex((prev) => Math.max(0, prev - 1))}
-                        className="text-xs uppercase tracking-wider font-semibold px-5 py-3 rounded-full border border-[#B8B0A7]/50 disabled:opacity-40"
-                      >
-                        ← Etapa Anterior
-                      </button>
-
-                      {quizBlockIndex < QUIZ_BLOCKS.length - 1 ? (
+                  <div className="space-y-3">
+                    {SCALE_OPTIONS.map((opt) => {
+                      const active = answers[currentQuestion.id] === opt.value;
+                      return (
                         <button
+                          key={opt.value}
                           type="button"
-                          onClick={() => setQuizBlockIndex((prev) => Math.min(QUIZ_BLOCKS.length - 1, prev + 1))}
-                          style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                          className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full"
+                          onClick={() => handleAnswerChange(currentQuestion.id, opt.value)}
+                          style={{
+                            backgroundColor: active ? PALETTE.vinho : 'rgba(243, 238, 231, 0.4)',
+                            color: active ? PALETTE.creme : PALETTE.marinho,
+                          }}
+                          className="w-full text-left px-4 py-4 rounded-xl border border-[#B8B0A7]/30 text-sm font-medium transition flex items-center justify-between"
                         >
-                          Próxima Etapa →
+                          <span>
+                            <strong>{opt.value}</strong> — {opt.label}
+                          </span>
+                          {active && <span className="text-xs">Selecionado</span>}
                         </button>
-                      ) : (
-                        <span className="text-xs font-medium text-[#5A2632]">
-                          Última etapa concluída — preencha seus dados abaixo para ver a devolutiva.
-                        </span>
-                      )}
-                    </div>
+                      );
+                    })}
                   </div>
 
-                  {quizBlockIndex === QUIZ_BLOCKS.length - 1 && (
-                    <div className="rounded-2xl p-8 bg-white/90 border border-[#B8B0A7]/30 shadow-sm space-y-4">
-                      <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal">
-                        Seus dados para vínculo
-                      </h2>
-                      <p className="text-xs text-[#17212B]/75">
-                        Nome e e-mail vinculam esta leitura ao seu histórico caso você agende uma sessão.
-                      </p>
-                      <div className="grid sm:grid-cols-2 gap-4">
-                        <input
-                          type="text"
-                          required
-                          placeholder="Seu nome completo *"
-                          value={quizRespondentName}
-                          onChange={(e) => setQuizRespondentName(e.target.value)}
-                          className="px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
-                        />
-                        <input
-                          type="email"
-                          required
-                          placeholder="Seu e-mail *"
-                          value={quizRespondentEmail}
-                          onChange={(e) => setQuizRespondentEmail(e.target.value)}
-                          className="px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
-                        />
-                      </div>
-                      {quizFormError && <p className="text-xs font-medium text-[#5A2632]">{quizFormError}</p>}
+                  <div className="pt-4 border-t border-[#B8B0A7]/30 flex items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      disabled={currentQuestionIdx === 0}
+                      onClick={() => setCurrentQuestionIdx((prev) => Math.max(0, prev - 1))}
+                      className="text-xs uppercase tracking-wider font-semibold px-5 py-3 rounded-full border border-[#B8B0A7]/50 disabled:opacity-40"
+                    >
+                      ← Pergunta Anterior
+                    </button>
 
-                      <button
-                        type="submit"
-                        disabled={isSubmittingQuiz}
-                        style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                        className="text-[12px] tracking-[0.6px] font-semibold px-7 py-4 rounded-full shadow-md disabled:opacity-60"
-                      >
-                        {isSubmittingQuiz ? 'Salvando Devolutiva...' : 'VER DEVOLUTIVA REFLEXIVA →'}
-                      </button>
+                    <span className="text-xs text-[#17212B]/65">
+                      {Object.keys(answers).length}/{flatQuestions.length} respondidas
+                    </span>
+
+                    <button
+                      type="button"
+                      disabled={currentQuestionIdx === flatQuestions.length - 1}
+                      onClick={() => setCurrentQuestionIdx((prev) => Math.min(flatQuestions.length - 1, prev + 1))}
+                      className="text-xs uppercase tracking-wider font-semibold px-5 py-3 rounded-full border border-[#B8B0A7]/50 disabled:opacity-40"
+                    >
+                      Próxima Pergunta →
+                    </button>
+                  </div>
+                </div>
+
+                {allQuestionsAnswered && (
+                  <form
+                    onSubmit={handleQuizSubmit}
+                    className="rounded-2xl p-8 bg-white/90 border border-[#B8B0A7]/30 shadow-sm space-y-4"
+                  >
+                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal">
+                      Seus dados para vínculo
+                    </h2>
+                    <p className="text-xs text-[#17212B]/75">
+                      Você respondeu todas as {flatQuestions.length} perguntas. Informe seu nome e e-mail para gerar sua
+                      devolutiva.
+                    </p>
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <input
+                        type="text"
+                        required
+                        placeholder="Seu nome completo *"
+                        value={quizRespondentName}
+                        onChange={(e) => setQuizRespondentName(e.target.value)}
+                        className="px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
+                      />
+                      <input
+                        type="email"
+                        required
+                        placeholder="Seu e-mail *"
+                        value={quizRespondentEmail}
+                        onChange={(e) => setQuizRespondentEmail(e.target.value)}
+                        className="px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
+                      />
                     </div>
-                  )}
-                </form>
+                    {quizFormError && <p className="text-xs font-medium text-[#5A2632]">{quizFormError}</p>}
+
+                    <button
+                      type="submit"
+                      disabled={isSubmittingQuiz}
+                      style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
+                      className="text-[12px] tracking-[0.6px] font-semibold px-7 py-4 rounded-full shadow-md disabled:opacity-60"
+                    >
+                      {isSubmittingQuiz ? 'Salvando Devolutiva...' : 'VER DEVOLUTIVA REFLEXIVA →'}
+                    </button>
+                  </form>
+                )}
 
                 {showQuizResult && (
                   <div
