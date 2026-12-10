@@ -173,14 +173,6 @@ function formatDateInputToLabel(isoDate) {
   return `${dd}/${mm}/${year} (${weekdays[dateObj.getDay()]})`;
 }
 
-function buildFallbackRoomUrl() {
-  const token =
-    typeof crypto !== 'undefined' && crypto.randomUUID
-      ? crypto.randomUUID().replace(/-/g, '').slice(0, 14)
-      : `${Date.now()}`;
-  return `https://meet.jit.si/OiroPsicologia-${token}`;
-}
-
 function readStoredAppointment() {
   if (typeof window === 'undefined') return null;
   try {
@@ -444,6 +436,15 @@ export default function App() {
   const [sessionHistory, setSessionHistory] = useState(readStoredHistory);
   const [activePatientCallUrl, setActivePatientCallUrl] = useState('');
 
+  // Chat / Recados de Contingência (Paciente & Terapeuta)
+  const [patientMessages, setPatientMessages] = useState([]);
+  const [newPatientMessage, setNewPatientMessage] = useState('');
+  const [messageStatus, setMessageStatus] = useState('');
+  const [isSendingMessage, setIsSendingMessage] = useState(false);
+  const [clinicianReplyText, setClinicianReplyText] = useState('');
+  const [clinicianReplyTargetEmail, setClinicianReplyTargetEmail] = useState('');
+  const [isSendingClinicianReply, setIsSendingClinicianReply] = useState(false);
+
   // Login do paciente (por e-mail via Supabase Auth OTP/Magic Link)
   const [patientLoginEmail, setPatientLoginEmail] = useState('');
   const [patientLoginStatus, setPatientLoginStatus] = useState('');
@@ -540,6 +541,30 @@ export default function App() {
     }
   }, [bookingDaysList, selectedDay, selectedTime, selectedSlotId]);
 
+  const activePatientEmail = useMemo(() => {
+    const fromAppt = normalizeEmail(latestAppointment?.patient_email);
+    if (fromAppt && fromAppt !== 'não informado') return fromAppt;
+    return normalizeEmail(session?.user?.email);
+  }, [latestAppointment, session]);
+
+  async function loadMessagesForEmail(targetEmail) {
+    if (!supabase) return;
+    let query = supabase.from('patient_messages').select('*').order('created_at', { ascending: true }).limit(60);
+    if (targetEmail) {
+      query = query.eq('patient_email', targetEmail);
+    }
+    const { data, error } = await query;
+    if (!error && Array.isArray(data)) {
+      setPatientMessages(data);
+    }
+  }
+
+  useEffect(() => {
+    if (section === 'area-paciente' && activePatientEmail) {
+      loadMessagesForEmail(activePatientEmail);
+    }
+  }, [section, activePatientEmail]);
+
   // Sincroniza consultas do paciente autenticado por e-mail
   useEffect(() => {
     async function syncPatientRecords() {
@@ -561,7 +586,7 @@ export default function App() {
           appointment_time: latest.appointment_time,
           modality: 'Psicoterapia Individual Online',
           payment_method: latest.payment_method || 'PIX',
-          video_room_url: latest.video_room_url || buildFallbackRoomUrl(),
+          video_room_url: latest.video_room_url || '',
           status: 'Agendada',
         };
         setLatestAppointment(hydratedLatest);
@@ -578,12 +603,14 @@ export default function App() {
 
   async function loadClinicalData() {
     if (!supabase || !session) return;
-    const [{ data: notes }, { data: appts }] = await Promise.all([
+    const [{ data: notes }, { data: appts }, { data: msgs }] = await Promise.all([
       supabase.from('clinical_notes').select('*').order('created_at', { ascending: false }).limit(50),
       supabase.from('appointments').select('*').order('created_at', { ascending: false }).limit(50),
+      supabase.from('patient_messages').select('*').order('created_at', { ascending: true }).limit(100),
     ]);
     if (notes) setSavedNotes(notes);
     if (appts) setSavedAppointments(appts);
+    if (msgs) setPatientMessages(msgs);
     await loadAvailableSlots();
   }
 
@@ -605,6 +632,66 @@ export default function App() {
     }
     setSection(nextSection);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function handleSendPatientMessage(e) {
+    e.preventDefault();
+    if (isSendingMessage || !newPatientMessage.trim()) return;
+    if (!supabase) {
+      setMessageStatus('Canal indisponível no momento.');
+      return;
+    }
+    const cleanEmail = activePatientEmail || 'contato-rapido@paciente.local';
+    const cleanName = displayPatientName || 'Paciente';
+    setIsSendingMessage(true);
+    setMessageStatus('');
+    try {
+      const { error } = await supabase.from('patient_messages').insert([
+        {
+          patient_email: cleanEmail,
+          patient_name: cleanName,
+          sender_role: 'patient',
+          content: newPatientMessage.trim(),
+        },
+      ]);
+      if (error) {
+        setMessageStatus('Não foi possível enviar a mensagem agora. Confira se a tabela patient_messages foi criada.');
+      } else {
+        setNewPatientMessage('');
+        setMessageStatus('Recado enviado ao Psicólogo Ronald.');
+        await loadMessagesForEmail(cleanEmail);
+      }
+    } finally {
+      setIsSendingMessage(false);
+    }
+  }
+
+  async function handleSendClinicianReply(e) {
+    e.preventDefault();
+    if (isSendingClinicianReply || !clinicianReplyText.trim()) return;
+    const targetEmail =
+      selectedPatientFilter !== 'ALL' && selectedPatientFilter !== 'sem-email'
+        ? selectedPatientFilter
+        : normalizeEmail(clinicianReplyTargetEmail);
+    if (!targetEmail) return;
+    setIsSendingClinicianReply(true);
+    try {
+      const targetPatient = groupedPatients.find((p) => p.key === targetEmail);
+      const { error } = await supabase.from('patient_messages').insert([
+        {
+          patient_email: targetEmail,
+          patient_name: targetPatient?.name || 'Paciente',
+          sender_role: 'psychologist',
+          content: clinicianReplyText.trim(),
+        },
+      ]);
+      if (!error) {
+        setClinicianReplyText('');
+        await loadClinicalData();
+      }
+    } finally {
+      setIsSendingClinicianReply(false);
+    }
   }
 
   async function handleAddAvailableSlot(e) {
@@ -706,6 +793,7 @@ export default function App() {
     }
     setLatestAppointment(null);
     setSessionHistory([]);
+    setPatientMessages([]);
     setPatientLoginStatus('');
     if (supabase && session) {
       await supabase.auth.signOut();
@@ -791,7 +879,8 @@ export default function App() {
     const cleanEmail = normalizeEmail(patientEmail) || 'não informado';
     const cleanCpf = patientCpf.trim();
 
-    let createdRoomUrl = buildFallbackRoomUrl();
+    let createdRoomUrl = '';
+    let roomCreationError = '';
     if (supabase) {
       try {
         const { data: roomData, error: roomError } = await supabase.functions.invoke('create-daily-room', {
@@ -804,9 +893,11 @@ export default function App() {
         });
         if (!roomError && roomData?.roomUrl) {
           createdRoomUrl = roomData.roomUrl;
+        } else {
+          roomCreationError = roomError?.message || roomData?.error || 'Sala Daily.co não retornada';
         }
-      } catch {
-        // Mantém fallback seguro se a Edge Function ainda não estiver publicada
+      } catch (err) {
+        roomCreationError = err instanceof Error ? err.message : 'Falha ao chamar create-daily-room';
       }
     }
 
@@ -853,7 +944,7 @@ export default function App() {
           patient_email: cleanEmail,
           patient_cpf: cleanCpf || null,
           payment_method: paymentMethod,
-          video_room_url: createdRoomUrl,
+          video_room_url: createdRoomUrl || null,
           status: 'registrado',
         },
       ]);
@@ -866,11 +957,15 @@ export default function App() {
         await loadAvailableSlots();
       }
 
-      setBookingSaveMsg(
-        error
-          ? 'Pré-agendamento atualizado na tela; não foi possível gravar no banco agora.'
-          : 'Pré-agendamento, horário bloqueado e sala exclusiva salvos no Supabase.'
-      );
+      if (error) {
+        setBookingSaveMsg('Pré-agendamento atualizado na tela; não foi possível gravar no banco agora.');
+      } else if (!createdRoomUrl) {
+        setBookingSaveMsg(
+          `Agendamento salvo no banco, mas a sala Daily.co não foi gerada (${roomCreationError}). Verifique a Edge Function e a DAILY_API_KEY.`
+        );
+      } else {
+        setBookingSaveMsg('Pré-agendamento, horário bloqueado e sala exclusiva Daily.co salvos no Supabase.');
+      }
     } finally {
       setIsSubmittingBooking(false);
     }
@@ -899,6 +994,7 @@ export default function App() {
     await supabase.auth.signOut();
     setSavedNotes([]);
     setSavedAppointments([]);
+    setPatientMessages([]);
     setSelectedPatientFilter('ALL');
   }
 
@@ -943,6 +1039,7 @@ export default function App() {
           name: appt.patient_name || 'Paciente',
           appointments: [],
           notes: [],
+          messages: [],
         });
       }
       map.get(key).appointments.push(appt);
@@ -957,13 +1054,29 @@ export default function App() {
           name: note.patient_reference || 'Registro Geral',
           appointments: [],
           notes: [],
+          messages: [],
         });
       }
       map.get(key).notes.push(note);
     }
 
+    for (const msg of patientMessages) {
+      const key = normalizeEmail(msg.patient_email) || 'sem-email';
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          label: key === 'sem-email' ? 'Sem e-mail informado' : key,
+          name: msg.patient_name || 'Paciente',
+          appointments: [],
+          notes: [],
+          messages: [],
+        });
+      }
+      map.get(key).messages.push(msg);
+    }
+
     return Array.from(map.values());
-  }, [savedAppointments, savedNotes]);
+  }, [savedAppointments, savedNotes, patientMessages]);
 
   const filteredAppointments = useMemo(() => {
     if (selectedPatientFilter === 'ALL') return savedAppointments;
@@ -978,6 +1091,13 @@ export default function App() {
       (n) => (normalizeEmail(n.patient_reference) || 'sem-email') === selectedPatientFilter
     );
   }, [savedNotes, selectedPatientFilter]);
+
+  const filteredMessages = useMemo(() => {
+    if (selectedPatientFilter === 'ALL') return patientMessages;
+    return patientMessages.filter(
+      (m) => (normalizeEmail(m.patient_email) || 'sem-email') === selectedPatientFilter
+    );
+  }, [patientMessages, selectedPatientFilter]);
 
   const hasPatientView = Boolean(latestAppointment || session?.user?.email);
   const displayPatientName =
@@ -1814,12 +1934,11 @@ export default function App() {
                     </p>
                     <div className="text-xs text-[#F3EEE7]/80 space-y-1">
                       <p><strong>Paciente:</strong> {displayPatientName || 'Paciente'}</p>
-                      {(latestAppointment?.patient_email || session?.user?.email) &&
-                        (latestAppointment?.patient_email !== 'não informado' || session?.user?.email) && (
-                          <p>
-                            <strong>E-mail:</strong> {latestAppointment?.patient_email || session?.user?.email}
-                          </p>
-                        )}
+                      {activePatientEmail && (
+                        <p>
+                          <strong>E-mail:</strong> {activePatientEmail}
+                        </p>
+                      )}
                       <p>
                         <strong>Modalidade:</strong>{' '}
                         {latestAppointment?.modality || 'Psicoterapia Individual Online'}
@@ -1830,22 +1949,23 @@ export default function App() {
                     {activePatientCallUrl ? (
                       <EmbeddedVideoPlayer
                         roomUrl={activePatientCallUrl}
-                        title="Sala Privada • Psicoterapia Online com Ronald"
+                        title="Sala Privada Daily.co • Psicoterapia Online com Ronald"
                         onClose={() => setActivePatientCallUrl('')}
                       />
-                    ) : (
+                    ) : latestAppointment?.video_room_url ? (
                       <button
                         type="button"
-                        onClick={() =>
-                          setActivePatientCallUrl(
-                            latestAppointment?.video_room_url || buildFallbackRoomUrl()
-                          )
-                        }
+                        onClick={() => setActivePatientCallUrl(latestAppointment.video_room_url)}
                         style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
                         className="inline-block text-xs uppercase tracking-wider font-semibold px-5 py-3 rounded-full"
                       >
                         Entrar na Videochamada da Sessão →
                       </button>
+                    ) : (
+                      <p className="text-xs text-[#F3EEE7]/80">
+                        Sala do Daily.co ainda não gerada para este agendamento. Caso precise de apoio imediato para
+                        acessar, envie um recado no canal ao lado.
+                      </p>
                     )}
                   </div>
 
@@ -1882,6 +2002,71 @@ export default function App() {
                     style={{ backgroundColor: PALETTE.superficie }}
                     className="rounded-3xl p-7 border border-[#B8B0A7]/35 space-y-4"
                   >
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.18em] text-[#5A2632] font-semibold">
+                        Contato Rápido &amp; Contingência
+                      </p>
+                      <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                        Recados ao Psicólogo
+                      </h2>
+                      <p className="text-[11px] text-[#17212B]/70 mt-1">
+                        Use este espaço para avisos de horário, conexão ou imprevistos técnicos (não é canal de
+                        urgência).
+                      </p>
+                    </div>
+
+                    <div className="max-h-52 overflow-y-auto space-y-2.5 pr-1">
+                      {patientMessages.length === 0 ? (
+                        <p className="text-xs text-[#17212B]/65 bg-[#F3EEE7]/60 p-3 rounded-2xl">
+                          Nenhuma mensagem trocada ainda. Se precisar avisar sobre o acesso à sala ou horário, escreva
+                          abaixo.
+                        </p>
+                      ) : (
+                        patientMessages.map((msg) => {
+                          const isClinician = msg.sender_role === 'psychologist';
+                          return (
+                            <div
+                              key={msg.id}
+                              className={`rounded-2xl p-3 text-xs space-y-1 ${
+                                isClinician
+                                  ? 'bg-[#17212B] text-[#F3EEE7]'
+                                  : 'bg-[#F3EEE7] text-[#17212B] border border-[#B8B0A7]/30'
+                              }`}
+                            >
+                              <p className="font-semibold opacity-80">
+                                {isClinician ? 'Psicólogo Ronald' : msg.patient_name || 'Você'}
+                              </p>
+                              <p className="leading-relaxed">{msg.content}</p>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    <form onSubmit={handleSendPatientMessage} className="space-y-2.5">
+                      <textarea
+                        rows={2}
+                        placeholder="Escreva seu aviso técnico ou recado de horário..."
+                        value={newPatientMessage}
+                        onChange={(e) => setNewPatientMessage(e.target.value)}
+                        className="w-full p-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-xs"
+                      />
+                      {messageStatus && <p className="text-[11px] font-medium text-[#5A2632]">{messageStatus}</p>}
+                      <button
+                        type="submit"
+                        disabled={isSendingMessage}
+                        style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
+                        className="w-full text-xs uppercase tracking-wider font-semibold py-2.5 rounded-full disabled:opacity-60"
+                      >
+                        {isSendingMessage ? 'Enviando...' : 'Enviar Recado →'}
+                      </button>
+                    </form>
+                  </div>
+
+                  <div
+                    style={{ backgroundColor: PALETTE.superficie }}
+                    className="rounded-3xl p-7 border border-[#B8B0A7]/35 space-y-4"
+                  >
                     <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
                       Meus Cursos &amp; Workbooks
                     </h2>
@@ -1912,23 +2097,6 @@ export default function App() {
                       className="w-full text-xs uppercase tracking-wider font-semibold py-3 rounded-full border border-[#17212B]/25 hover:bg-[#17212B] hover:text-[#F3EEE7] transition"
                     >
                       Explorar Mais Cursos
-                    </button>
-                  </div>
-
-                  <div
-                    style={{ backgroundColor: PALETTE.superficie }}
-                    className="rounded-3xl p-7 border border-[#B8B0A7]/35 text-center space-y-4"
-                  >
-                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
-                      Precisa marcar um novo horário?
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('agendar')}
-                      style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                      className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full"
-                    >
-                      Agendar Nova Consulta
                     </button>
                   </div>
                 </div>
@@ -2249,7 +2417,7 @@ export default function App() {
                 {activeClinicianCallUrl && (
                   <EmbeddedVideoPlayer
                     roomUrl={activeClinicianCallUrl}
-                    title={activeClinicianCallLabel || 'Sala Clínica em Andamento'}
+                    title={activeClinicianCallLabel || 'Sala Clínica Daily.co em Andamento'}
                     onClose={() => {
                       setActiveClinicianCallUrl('');
                       setActiveClinicianCallLabel('');
@@ -2387,13 +2555,80 @@ export default function App() {
                             <p className="text-sm font-semibold">{p.name}</p>
                             <p className="text-xs opacity-80">{p.label}</p>
                             <p className="text-[11px] opacity-80">
-                              {p.appointments.length} agendamento(s) • {p.notes.length} anotação(ões)
+                              {p.appointments.length} agendamento(s) • {p.notes.length} anotação(ões) •{' '}
+                              {p.messages.length} recado(s)
                             </p>
                           </button>
                         );
                       })}
                     </div>
                   )}
+                </div>
+
+                <div
+                  style={{ backgroundColor: PALETTE.superficie }}
+                  className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-4"
+                >
+                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                    Recados de Contingência &amp; Contato ({filteredMessages.length})
+                  </h2>
+                  {filteredMessages.length === 0 ? (
+                    <p className="text-xs text-[#17212B]/70">Nenhum recado recebido para o filtro atual.</p>
+                  ) : (
+                    <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                      {filteredMessages.map((msg) => {
+                        const isClinician = msg.sender_role === 'psychologist';
+                        return (
+                          <div
+                            key={msg.id}
+                            className={`rounded-2xl p-3.5 text-xs space-y-1 ${
+                              isClinician
+                                ? 'bg-[#17212B] text-[#F3EEE7]'
+                                : 'bg-[#F3EEE7]/80 text-[#17212B] border border-[#B8B0A7]/30'
+                            }`}
+                          >
+                            <p className="font-semibold">
+                              {isClinician
+                                ? `Você → ${msg.patient_name} (${msg.patient_email})`
+                                : `${msg.patient_name} (${msg.patient_email})`}
+                            </p>
+                            <p className="leading-relaxed">{msg.content}</p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleSendClinicianReply} className="space-y-3 pt-2 border-t border-[#B8B0A7]/30">
+                    {selectedPatientFilter === 'ALL' && (
+                      <input
+                        type="email"
+                        required
+                        placeholder="E-mail do paciente destinatário"
+                        value={clinicianReplyTargetEmail}
+                        onChange={(e) => setClinicianReplyTargetEmail(e.target.value)}
+                        className="w-full px-4 py-2.5 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-xs"
+                      />
+                    )}
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                      <input
+                        type="text"
+                        required
+                        placeholder="Responder recado ao paciente..."
+                        value={clinicianReplyText}
+                        onChange={(e) => setClinicianReplyText(e.target.value)}
+                        className="flex-1 px-4 py-2.5 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-xs"
+                      />
+                      <button
+                        type="submit"
+                        disabled={isSendingClinicianReply}
+                        style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
+                        className="text-xs uppercase tracking-wider font-semibold px-5 py-2.5 rounded-full disabled:opacity-60"
+                      >
+                        {isSendingClinicianReply ? 'Enviando...' : 'Responder'}
+                      </button>
+                    </div>
+                  </form>
                 </div>
 
                 <form
@@ -2473,13 +2708,13 @@ export default function App() {
                             {a.status}
                           </p>
                         </div>
-                        {a.video_room_url && (
+                        {a.video_room_url ? (
                           <button
                             type="button"
                             onClick={() => {
                               setActiveClinicianCallUrl(a.video_room_url);
                               setActiveClinicianCallLabel(
-                                `Sessão com ${a.patient_name} (${a.appointment_date} às ${a.appointment_time})`
+                                `Sessão Daily.co com ${a.patient_name} (${a.appointment_date} às ${a.appointment_time})`
                               );
                             }}
                             style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
@@ -2487,6 +2722,8 @@ export default function App() {
                           >
                             Entrar na Sala
                           </button>
+                        ) : (
+                          <span className="text-[11px] text-[#5A2632] font-medium">Sala pendente</span>
                         )}
                       </div>
                     ))
