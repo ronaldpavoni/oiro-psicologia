@@ -140,11 +140,9 @@ const SCALE_OPTIONS = [
   { value: 5, label: 'Quase sempre' },
 ];
 
-const BOOKING_DAYS = [
-  { label: '12/11/2026 (Quinta)', slots: ['09:00', '10:30', '14:00', '15:30', '17:00', '18:30'] },
-  { label: '13/11/2026 (Sexta)', slots: ['09:00', '11:00', '14:00', '16:00'] },
-  { label: '16/11/2026 (Segunda)', slots: ['10:00', '14:00', '15:30', '18:00'] },
-  { label: '17/11/2026 (Terça)', slots: ['09:30', '11:30', '14:30', '17:00'] },
+const FALLBACK_BOOKING_DAYS = [
+  { label: '15/12/2026 (Terça)', slots: [{ id: null, time: '09:00' }, { id: null, time: '14:00' }, { id: null, time: '16:00' }] },
+  { label: '17/12/2026 (Quinta)', slots: [{ id: null, time: '10:00' }, { id: null, time: '15:30' }] },
 ];
 
 const VALID_SECTIONS = [
@@ -163,6 +161,16 @@ const VALID_SECTIONS = [
 
 function normalizeEmail(email) {
   return (email || '').trim().toLowerCase();
+}
+
+function formatDateInputToLabel(isoDate) {
+  if (!isoDate || !isoDate.includes('-')) return isoDate;
+  const [year, month, day] = isoDate.split('-').map(Number);
+  const dateObj = new Date(year, month - 1, day);
+  const weekdays = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  const dd = String(day).padStart(2, '0');
+  const mm = String(month).padStart(2, '0');
+  return `${dd}/${mm}/${year} (${weekdays[dateObj.getDay()]})`;
 }
 
 function buildFallbackRoomUrl() {
@@ -415,10 +423,15 @@ export default function App() {
   const [quizSaveMsg, setQuizSaveMsg] = useState('');
   const [isSubmittingQuiz, setIsSubmittingQuiz] = useState(false);
 
+  // Horários dinâmicos do Supabase
+  const [availableSlots, setAvailableSlots] = useState([]);
+  const [isLoadingSlots, setIsLoadingSlots] = useState(false);
+
   // Agendamento e Área do Paciente
   const [bookingStep, setBookingStep] = useState(1);
-  const [selectedDay, setSelectedDay] = useState(BOOKING_DAYS[0].label);
-  const [selectedTime, setSelectedTime] = useState('14:00');
+  const [selectedDay, setSelectedDay] = useState('');
+  const [selectedTime, setSelectedTime] = useState('');
+  const [selectedSlotId, setSelectedSlotId] = useState(null);
   const [patientName, setPatientName] = useState('');
   const [patientEmail, setPatientEmail] = useState('');
   const [patientCpf, setPatientCpf] = useState('');
@@ -451,6 +464,12 @@ export default function App() {
   const [activeClinicianCallUrl, setActiveClinicianCallUrl] = useState('');
   const [activeClinicianCallLabel, setActiveClinicianCallLabel] = useState('');
 
+  // Gestão de horários no Painel Clínico
+  const [newSlotDateIso, setNewSlotDateIso] = useState('');
+  const [newSlotTime, setNewSlotTime] = useState('14:00');
+  const [slotAdminStatus, setSlotAdminStatus] = useState('');
+  const [isSavingSlot, setIsSavingSlot] = useState(false);
+
   useEffect(() => {
     const syncHash = () => {
       const cleanHash = window.location.hash.replace(/^#/, '');
@@ -471,6 +490,55 @@ export default function App() {
     });
     return () => listener.subscription.unsubscribe();
   }, []);
+
+  async function loadAvailableSlots() {
+    if (!supabase) return;
+    setIsLoadingSlots(true);
+    try {
+      const { data, error } = await supabase
+        .from('available_slots')
+        .select('*')
+        .order('slot_date', { ascending: true })
+        .order('slot_time', { ascending: true });
+      if (!error && Array.isArray(data)) {
+        setAvailableSlots(data);
+      }
+    } finally {
+      setIsLoadingSlots(false);
+    }
+  }
+
+  useEffect(() => {
+    loadAvailableSlots();
+  }, []);
+
+  const bookingDaysList = useMemo(() => {
+    const openSlots = availableSlots.filter((s) => !s.is_booked);
+    if (openSlots.length === 0) {
+      return FALLBACK_BOOKING_DAYS;
+    }
+    const grouped = new Map();
+    for (const s of openSlots) {
+      if (!grouped.has(s.slot_date)) {
+        grouped.set(s.slot_date, []);
+      }
+      grouped.get(s.slot_date).push({ id: s.id, time: s.slot_time });
+    }
+    return Array.from(grouped.entries()).map(([label, slots]) => ({ label, slots }));
+  }, [availableSlots]);
+
+  useEffect(() => {
+    if (bookingDaysList.length === 0) return;
+    const foundDay = bookingDaysList.find((d) => d.label === selectedDay) || bookingDaysList[0];
+    if (foundDay.label !== selectedDay) {
+      setSelectedDay(foundDay.label);
+    }
+    const foundSlot = foundDay.slots.find((s) => s.time === selectedTime) || foundDay.slots[0];
+    if (foundSlot) {
+      if (foundSlot.time !== selectedTime) setSelectedTime(foundSlot.time);
+      if (foundSlot.id !== selectedSlotId) setSelectedSlotId(foundSlot.id);
+    }
+  }, [bookingDaysList, selectedDay, selectedTime, selectedSlotId]);
 
   // Sincroniza consultas do paciente autenticado por e-mail
   useEffect(() => {
@@ -516,6 +584,7 @@ export default function App() {
     ]);
     if (notes) setSavedNotes(notes);
     if (appts) setSavedAppointments(appts);
+    await loadAvailableSlots();
   }
 
   useEffect(() => {
@@ -532,9 +601,66 @@ export default function App() {
       if (!patientEmail.trim() && quizRespondentEmail.trim()) {
         setPatientEmail(quizRespondentEmail.trim());
       }
+      loadAvailableSlots();
     }
     setSection(nextSection);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function handleAddAvailableSlot(e) {
+    e.preventDefault();
+    if (isSavingSlot) return;
+    if (!supabase || !session) {
+      setSlotAdminStatus('Faça login no painel para liberar horários.');
+      return;
+    }
+    if (!newSlotDateIso || !newSlotTime.trim()) {
+      setSlotAdminStatus('Escolha a data e o horário para liberar.');
+      return;
+    }
+    setIsSavingSlot(true);
+    setSlotAdminStatus('');
+    try {
+      const formattedDate = formatDateInputToLabel(newSlotDateIso);
+      const cleanTime = newSlotTime.trim();
+      const alreadyExists = availableSlots.some(
+        (s) => s.slot_date === formattedDate && s.slot_time === cleanTime
+      );
+      if (alreadyExists) {
+        setSlotAdminStatus('Este dia e horário já estão cadastrados na agenda.');
+        return;
+      }
+      const { error } = await supabase.from('available_slots').insert([
+        {
+          slot_date: formattedDate,
+          slot_time: cleanTime,
+          is_booked: false,
+        },
+      ]);
+      if (error) {
+        setSlotAdminStatus('Não foi possível salvar o horário. Confira se a tabela available_slots foi criada no Supabase.');
+      } else {
+        setSlotAdminStatus(`Horário ${formattedDate} às ${cleanTime} liberado na agenda.`);
+        await loadAvailableSlots();
+      }
+    } finally {
+      setIsSavingSlot(false);
+    }
+  }
+
+  async function handleToggleSlotBooked(slot) {
+    if (!supabase || !session) return;
+    await supabase
+      .from('available_slots')
+      .update({ is_booked: !slot.is_booked })
+      .eq('id', slot.id);
+    await loadAvailableSlots();
+  }
+
+  async function handleDeleteSlot(slotId) {
+    if (!supabase || !session) return;
+    await supabase.from('available_slots').delete().eq('id', slotId);
+    await loadAvailableSlots();
   }
 
   async function handlePatientEmailLogin(e) {
@@ -588,8 +714,8 @@ export default function App() {
   }
 
   const activeDayObj = useMemo(
-    () => BOOKING_DAYS.find((d) => d.label === selectedDay) || BOOKING_DAYS[0],
-    [selectedDay]
+    () => bookingDaysList.find((d) => d.label === selectedDay) || bookingDaysList[0],
+    [bookingDaysList, selectedDay]
   );
 
   const activePillar = useMemo(
@@ -731,10 +857,19 @@ export default function App() {
           status: 'registrado',
         },
       ]);
+
+      if (selectedSlotId) {
+        await supabase
+          .from('available_slots')
+          .update({ is_booked: true })
+          .eq('id', selectedSlotId);
+        await loadAvailableSlots();
+      }
+
       setBookingSaveMsg(
         error
           ? 'Pré-agendamento atualizado na tela; não foi possível gravar no banco agora.'
-          : 'Pré-agendamento e sala exclusiva salvos no Supabase.'
+          : 'Pré-agendamento, horário bloqueado e sala exclusiva salvos no Supabase.'
       );
     } finally {
       setIsSubmittingBooking(false);
@@ -1841,9 +1976,14 @@ export default function App() {
               {bookingStep === 1 && (
                 <>
                   <div>
-                    <p className="text-sm font-semibold mb-3">Selecione um dia disponível:</p>
+                    <div className="flex items-center justify-between mb-3">
+                      <p className="text-sm font-semibold">Selecione um dia disponível:</p>
+                      {isLoadingSlots && (
+                        <span className="text-xs text-[#17212B]/60">Atualizando agenda...</span>
+                      )}
+                    </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      {BOOKING_DAYS.map((dayObj) => {
+                      {bookingDaysList.map((dayObj) => {
                         const active = dayObj.label === selectedDay;
                         return (
                           <button
@@ -1851,7 +1991,11 @@ export default function App() {
                             type="button"
                             onClick={() => {
                               setSelectedDay(dayObj.label);
-                              setSelectedTime(dayObj.slots[0]);
+                              const firstSlot = dayObj.slots[0];
+                              if (firstSlot) {
+                                setSelectedTime(firstSlot.time);
+                                setSelectedSlotId(firstSlot.id);
+                              }
                             }}
                             style={{
                               backgroundColor: active ? PALETTE.vinho : '#F3EEE7',
@@ -1869,20 +2013,23 @@ export default function App() {
                   <div>
                     <p className="text-sm font-semibold mb-3">Horários disponíveis em {selectedDay}:</p>
                     <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-                      {activeDayObj.slots.map((slot) => {
-                        const active = slot === selectedTime;
+                      {(activeDayObj?.slots || []).map((slot) => {
+                        const active = slot.time === selectedTime;
                         return (
                           <button
-                            key={slot}
+                            key={`${slot.id || 'fallback'}-${slot.time}`}
                             type="button"
-                            onClick={() => setSelectedTime(slot)}
+                            onClick={() => {
+                              setSelectedTime(slot.time);
+                              setSelectedSlotId(slot.id);
+                            }}
                             style={{
                               backgroundColor: active ? PALETTE.vinho : '#F3EEE7',
                               color: active ? PALETTE.creme : PALETTE.marinho,
                             }}
                             className="py-2.5 rounded-xl border border-[#B8B0A7]/40 text-xs font-medium transition"
                           >
-                            {slot}
+                            {slot.time}
                           </button>
                         );
                       })}
@@ -2109,6 +2256,95 @@ export default function App() {
                     }}
                   />
                 )}
+
+                <div
+                  style={{ backgroundColor: PALETTE.superficie }}
+                  className="rounded-3xl p-6 sm:p-8 border border-[#B8B0A7]/35 space-y-4"
+                >
+                  <div className="space-y-1">
+                    <p className="text-[11px] uppercase tracking-[0.18em] text-[#5A2632] font-semibold">
+                      Gestão de Agenda
+                    </p>
+                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                      Liberar Horários para Agendamento &amp; Videochamada
+                    </h2>
+                  </div>
+
+                  <form onSubmit={handleAddAvailableSlot} className="grid sm:grid-cols-3 gap-3 items-end">
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-[#17212B]/80">Data</label>
+                      <input
+                        type="date"
+                        required
+                        value={newSlotDateIso}
+                        onChange={(e) => setNewSlotDateIso(e.target.value)}
+                        className="w-full px-4 py-2.5 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-[#17212B]/80">Horário</label>
+                      <input
+                        type="time"
+                        required
+                        value={newSlotTime}
+                        onChange={(e) => setNewSlotTime(e.target.value)}
+                        className="w-full px-4 py-2.5 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={isSavingSlot}
+                      style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
+                      className="text-xs uppercase tracking-wider font-semibold px-5 py-3 rounded-full disabled:opacity-60"
+                    >
+                      {isSavingSlot ? 'Liberando...' : '+ Liberar Horário'}
+                    </button>
+                  </form>
+
+                  {slotAdminStatus && (
+                    <p className="text-xs font-medium text-[#5A2632]">{slotAdminStatus}</p>
+                  )}
+
+                  {availableSlots.length === 0 ? (
+                    <p className="text-xs text-[#17212B]/70">
+                      Nenhum horário cadastrado ainda no Supabase (enquanto estiver vazio, o site exibe horários padrão de demonstração).
+                    </p>
+                  ) : (
+                    <div className="grid sm:grid-cols-2 gap-2.5 pt-2">
+                      {availableSlots.map((slot) => (
+                        <div
+                          key={slot.id}
+                          className="rounded-2xl p-3.5 bg-[#F3EEE7]/70 border border-[#B8B0A7]/30 flex items-center justify-between gap-2 text-xs"
+                        >
+                          <div>
+                            <p className="font-semibold">
+                              {slot.slot_date} • {slot.slot_time}
+                            </p>
+                            <p className={slot.is_booked ? 'text-[#5A2632] font-medium' : 'text-[#17212B]/70'}>
+                              {slot.is_booked ? 'Reservado / Bloqueado' : 'Disponível no site'}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleSlotBooked(slot)}
+                              className="px-2.5 py-1 rounded-full border border-[#B8B0A7]/50 bg-[#FAF8F5] hover:bg-[#17212B] hover:text-[#F3EEE7] transition"
+                            >
+                              {slot.is_booked ? 'Liberar' : 'Bloquear'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSlot(slot.id)}
+                              className="px-2.5 py-1 rounded-full border border-[#5A2632]/40 text-[#5A2632] hover:bg-[#5A2632] hover:text-[#F3EEE7] transition"
+                            >
+                              Excluir
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
                 <div
                   style={{ backgroundColor: PALETTE.superficie }}
