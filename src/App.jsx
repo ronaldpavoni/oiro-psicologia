@@ -161,6 +161,10 @@ const VALID_SECTIONS = [
   'termos',
 ];
 
+function normalizeEmail(email) {
+  return (email || '').trim().toLowerCase();
+}
+
 function readStoredAppointment() {
   if (typeof window === 'undefined') return null;
   try {
@@ -357,23 +361,32 @@ export default function App() {
   const [section, setSection] = useState('inicio');
   const [selectedPillarId, setSelectedPillarId] = useState('relacionamentos');
 
+  // Questionário (com nome e e-mail obrigatórios)
   const [quizStarted, setQuizStarted] = useState(false);
+  const [quizRespondentName, setQuizRespondentName] = useState('');
+  const [quizRespondentEmail, setQuizRespondentEmail] = useState('');
+  const [quizFormError, setQuizFormError] = useState('');
   const [answers, setAnswers] = useState({});
   const [showQuizResult, setShowQuizResult] = useState(false);
   const [quizSaveMsg, setQuizSaveMsg] = useState('');
+  const [isSubmittingQuiz, setIsSubmittingQuiz] = useState(false);
 
+  // Agendamento e Área do Paciente (CPF apenas na etapa de compra/pagamento)
   const [bookingStep, setBookingStep] = useState(1);
   const [selectedDay, setSelectedDay] = useState(BOOKING_DAYS[0].label);
   const [selectedTime, setSelectedTime] = useState('14:00');
   const [patientName, setPatientName] = useState('');
   const [patientEmail, setPatientEmail] = useState('');
+  const [patientCpf, setPatientCpf] = useState('');
   const [contractAccepted, setContractAccepted] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('PIX');
   const [bookingFinished, setBookingFinished] = useState(false);
   const [bookingSaveMsg, setBookingSaveMsg] = useState('');
+  const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
   const [latestAppointment, setLatestAppointment] = useState(readStoredAppointment);
   const [sessionHistory, setSessionHistory] = useState(readStoredHistory);
 
+  // Autenticação e Painel Clínico
   const [session, setSession] = useState(null);
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
@@ -381,8 +394,10 @@ export default function App() {
   const [patientRef, setPatientRef] = useState('');
   const [clinicalNote, setClinicalNote] = useState('');
   const [noteStatus, setNoteStatus] = useState('');
+  const [isSavingNote, setIsSavingNote] = useState(false);
   const [savedNotes, setSavedNotes] = useState([]);
   const [savedAppointments, setSavedAppointments] = useState([]);
+  const [selectedPatientFilter, setSelectedPatientFilter] = useState('ALL');
 
   useEffect(() => {
     const syncHash = () => {
@@ -408,8 +423,8 @@ export default function App() {
   async function loadClinicalData() {
     if (!supabase || !session) return;
     const [{ data: notes }, { data: appts }] = await Promise.all([
-      supabase.from('clinical_notes').select('*').order('created_at', { ascending: false }).limit(20),
-      supabase.from('appointments').select('*').order('created_at', { ascending: false }).limit(20),
+      supabase.from('clinical_notes').select('*').order('created_at', { ascending: false }).limit(50),
+      supabase.from('appointments').select('*').order('created_at', { ascending: false }).limit(50),
     ]);
     if (notes) setSavedNotes(notes);
     if (appts) setSavedAppointments(appts);
@@ -422,6 +437,14 @@ export default function App() {
   }, [section, session]);
 
   function navigateTo(nextSection) {
+    if (nextSection === 'agendar') {
+      if (!patientName.trim() && quizRespondentName.trim()) {
+        setPatientName(quizRespondentName.trim());
+      }
+      if (!patientEmail.trim() && quizRespondentEmail.trim()) {
+        setPatientEmail(quizRespondentEmail.trim());
+      }
+    }
     setSection(nextSection);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -471,29 +494,56 @@ export default function App() {
 
   async function handleQuizSubmit(e) {
     e.preventDefault();
+    if (isSubmittingQuiz) return;
+
+    const cleanName = quizRespondentName.trim();
+    const cleanEmail = normalizeEmail(quizRespondentEmail);
+    if (!cleanName || !cleanEmail || !cleanEmail.includes('@')) {
+      setQuizFormError('Preencha seu nome e um e-mail válido para vincular esta leitura.');
+      return;
+    }
+
+    setQuizFormError('');
+    setIsSubmittingQuiz(true);
     setShowQuizResult(true);
     setQuizSaveMsg('');
 
-    if (!supabase) return;
-    const { error } = await supabase.from('quiz_responses').insert([
-      {
-        answers,
-        block_averages: blockAverages,
-        top_context: narrativeInsight.title,
-        top_average: Math.max(...blockAverages.map((b) => b.avg)),
-      },
-    ]);
-    setQuizSaveMsg(
-      error
-        ? 'Devolutiva exibida na tela; não foi possível salvar no banco agora.'
-        : 'Leitura registrada com segurança no Supabase.'
-    );
+    setPatientName((prev) => prev.trim() || cleanName);
+    setPatientEmail((prev) => prev.trim() || cleanEmail);
+
+    try {
+      if (!supabase) return;
+      const { error } = await supabase.from('quiz_responses').insert([
+        {
+          respondent_name: cleanName,
+          respondent_email: cleanEmail,
+          answers,
+          block_averages: blockAverages,
+          top_context: narrativeInsight.title,
+          top_average: Math.max(...blockAverages.map((b) => b.avg)),
+        },
+      ]);
+      setQuizSaveMsg(
+        error
+          ? 'Devolutiva exibida na tela; não foi possível salvar no banco agora.'
+          : `Leitura vinculada a ${cleanEmail} e salva com segurança.`
+      );
+    } finally {
+      setIsSubmittingQuiz(false);
+    }
   }
 
   async function handleFinishBooking() {
+    if (isSubmittingBooking) return;
+    setIsSubmittingBooking(true);
+
     const cleanName = patientName.trim() || 'Paciente';
+    const cleanEmail = normalizeEmail(patientEmail) || 'não informado';
+    const cleanCpf = patientCpf.trim();
+
     const nextAppointment = {
       patient_name: cleanName,
+      patient_email: cleanEmail,
       appointment_date: selectedDay,
       appointment_time: selectedTime,
       modality: 'Psicoterapia Individual Online',
@@ -503,7 +553,7 @@ export default function App() {
     const nextHistory = [
       {
         title: `Sessão Agendada (${selectedDay.split(' ')[0]} às ${selectedTime}) • ${cleanName}`,
-        meta: `Valor: R$ 220,00 • Pagamento: ${paymentMethod} • Status: Registrada`,
+        meta: `Valor: R$ 220,00 • Pagamento: ${paymentMethod}${cleanCpf ? ` • CPF: ${cleanCpf}` : ''} • Status: Registrada`,
       },
       ...sessionHistory,
     ];
@@ -523,22 +573,27 @@ export default function App() {
       }
     }
 
-    if (!supabase) return;
-    const { error } = await supabase.from('appointments').insert([
-      {
-        appointment_date: selectedDay,
-        appointment_time: selectedTime,
-        patient_name: cleanName,
-        patient_email: patientEmail.trim() || 'não informado',
-        payment_method: paymentMethod,
-        status: 'registrado',
-      },
-    ]);
-    setBookingSaveMsg(
-      error
-        ? 'Pré-agendamento atualizado na tela; não foi possível gravar no banco agora.'
-        : 'Pré-agendamento salvo no Supabase e refletido na Área do Paciente.'
-    );
+    try {
+      if (!supabase) return;
+      const { error } = await supabase.from('appointments').insert([
+        {
+          appointment_date: selectedDay,
+          appointment_time: selectedTime,
+          patient_name: cleanName,
+          patient_email: cleanEmail,
+          patient_cpf: cleanCpf || null,
+          payment_method: paymentMethod,
+          status: 'registrado',
+        },
+      ]);
+      setBookingSaveMsg(
+        error
+          ? 'Pré-agendamento atualizado na tela; não foi possível gravar no banco agora.'
+          : 'Pré-agendamento salvo no Supabase e refletido na Área do Paciente.'
+      );
+    } finally {
+      setIsSubmittingBooking(false);
+    }
   }
 
   async function handleSignIn(e) {
@@ -562,30 +617,85 @@ export default function App() {
     await supabase.auth.signOut();
     setSavedNotes([]);
     setSavedAppointments([]);
+    setSelectedPatientFilter('ALL');
   }
 
   async function handleSaveNote(e) {
     e.preventDefault();
-    if (!clinicalNote.trim()) return;
+    if (isSavingNote || !clinicalNote.trim()) return;
     if (!supabase || !session) {
       setNoteStatus('Faça login para salvar no Supabase.');
       return;
     }
-    const { error } = await supabase.from('clinical_notes').insert([
-      {
-        user_id: session.user.id,
-        patient_reference: patientRef.trim() || 'Registro Geral',
-        content: clinicalNote.trim(),
-      },
-    ]);
-    if (error) {
-      setNoteStatus('Erro ao salvar anotação no Supabase.');
-    } else {
-      setClinicalNote('');
-      setNoteStatus('Anotação salva no banco com sucesso.');
-      loadClinicalData();
+    setIsSavingNote(true);
+    try {
+      const cleanRef = normalizeEmail(patientRef) || patientRef.trim() || 'Registro Geral';
+      const { error } = await supabase.from('clinical_notes').insert([
+        {
+          user_id: session.user.id,
+          patient_reference: cleanRef,
+          content: clinicalNote.trim(),
+        },
+      ]);
+      if (error) {
+        setNoteStatus('Erro ao salvar anotação no Supabase.');
+      } else {
+        setClinicalNote('');
+        setNoteStatus('Anotação salva no banco com sucesso.');
+        loadClinicalData();
+      }
+    } finally {
+      setIsSavingNote(false);
     }
   }
+
+  const groupedPatients = useMemo(() => {
+    const map = new Map();
+
+    for (const appt of savedAppointments) {
+      const key = normalizeEmail(appt.patient_email) || 'sem-email';
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          label: key === 'sem-email' ? 'Sem e-mail informado' : key,
+          name: appt.patient_name || 'Paciente',
+          appointments: [],
+          notes: [],
+        });
+      }
+      map.get(key).appointments.push(appt);
+    }
+
+    for (const note of savedNotes) {
+      const key = normalizeEmail(note.patient_reference) || 'sem-email';
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          label: key === 'sem-email' ? 'Registro Geral / Sem e-mail' : key,
+          name: note.patient_reference || 'Registro Geral',
+          appointments: [],
+          notes: [],
+        });
+      }
+      map.get(key).notes.push(note);
+    }
+
+    return Array.from(map.values());
+  }, [savedAppointments, savedNotes]);
+
+  const filteredAppointments = useMemo(() => {
+    if (selectedPatientFilter === 'ALL') return savedAppointments;
+    return savedAppointments.filter(
+      (a) => (normalizeEmail(a.patient_email) || 'sem-email') === selectedPatientFilter
+    );
+  }, [savedAppointments, selectedPatientFilter]);
+
+  const filteredNotes = useMemo(() => {
+    if (selectedPatientFilter === 'ALL') return savedNotes;
+    return savedNotes.filter(
+      (n) => (normalizeEmail(n.patient_reference) || 'sem-email') === selectedPatientFilter
+    );
+  }, [savedNotes, selectedPatientFilter]);
 
   return (
     <div
@@ -1002,7 +1112,7 @@ export default function App() {
                 </div>
 
                 <div className="pt-4 border-t border-[#B8B0A7]/35 flex flex-wrap items-center justify-between gap-4">
-                  <span className="text-xs text-[#17212B]/65">20 itens • 100% Sigiloso</span>
+                  <span className="text-xs text-[#17212B]/65">20 itens • Nome e e-mail para vínculo com agendamento</span>
                   <button
                     type="button"
                     onClick={() => setQuizStarted(true)}
@@ -1037,6 +1147,37 @@ export default function App() {
                 </div>
 
                 <form onSubmit={handleQuizSubmit} className="space-y-6">
+                  <div
+                    style={{ backgroundColor: PALETTE.superficie }}
+                    className="rounded-3xl p-6 sm:p-8 border border-[#B8B0A7]/35 space-y-4"
+                  >
+                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                      Seus dados para vínculo
+                    </h2>
+                    <p className="text-xs text-[#17212B]/75">
+                      Nome e e-mail são obrigatórios para associar sua leitura ao seu perfil caso você agende uma sessão.
+                    </p>
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <input
+                        type="text"
+                        required
+                        placeholder="Seu nome completo *"
+                        value={quizRespondentName}
+                        onChange={(e) => setQuizRespondentName(e.target.value)}
+                        className="px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                      />
+                      <input
+                        type="email"
+                        required
+                        placeholder="Seu e-mail *"
+                        value={quizRespondentEmail}
+                        onChange={(e) => setQuizRespondentEmail(e.target.value)}
+                        className="px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                      />
+                    </div>
+                    {quizFormError && <p className="text-xs font-medium text-[#5A2632]">{quizFormError}</p>}
+                  </div>
+
                   {QUIZ_BLOCKS.map((block) => (
                     <div
                       key={block.id}
@@ -1077,10 +1218,13 @@ export default function App() {
 
                   <button
                     type="submit"
+                    disabled={isSubmittingQuiz}
                     style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                    className="text-xs uppercase tracking-wider font-semibold px-7 py-3.5 rounded-full"
+                    className="text-xs uppercase tracking-wider font-semibold px-7 py-3.5 rounded-full disabled:opacity-60"
                   >
-                    Ver Devolutiva Reflexiva ({Object.keys(answers).length}/{allItems.length} respondidas)
+                    {isSubmittingQuiz
+                      ? 'Salvando Devolutiva...'
+                      : `Ver Devolutiva Reflexiva (${Object.keys(answers).length}/${allItems.length} respondidas)`}
                   </button>
                 </form>
 
@@ -1338,6 +1482,9 @@ export default function App() {
                     </p>
                     <div className="text-xs text-[#F3EEE7]/80 space-y-1">
                       <p><strong>Paciente:</strong> {latestAppointment.patient_name}</p>
+                      {latestAppointment.patient_email && latestAppointment.patient_email !== 'não informado' && (
+                        <p><strong>E-mail:</strong> {latestAppointment.patient_email}</p>
+                      )}
                       <p><strong>Modalidade:</strong> {latestAppointment.modality}</p>
                       <p><strong>Profissional:</strong> Ronald (CRP 05/55133)</p>
                     </div>
@@ -1606,6 +1753,18 @@ export default function App() {
                       </button>
                     ))}
                   </div>
+                  <div className="space-y-1.5 pt-2 max-w-sm">
+                    <label className="block text-xs font-semibold text-[#17212B]/85">
+                      CPF para recibo / cobrança (somente na compra)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="000.000.000-00"
+                      value={patientCpf}
+                      onChange={(e) => setPatientCpf(e.target.value)}
+                      className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                    />
+                  </div>
                   <div className="flex justify-between pt-4">
                     <button
                       type="button"
@@ -1616,11 +1775,12 @@ export default function App() {
                     </button>
                     <button
                       type="button"
+                      disabled={isSubmittingBooking}
                       onClick={handleFinishBooking}
                       style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                      className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full"
+                      className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full disabled:opacity-60"
                     >
-                      Concluir Agendamento →
+                      {isSubmittingBooking ? 'Registrando...' : 'Concluir Agendamento →'}
                     </button>
                   </div>
                 </div>
@@ -1717,6 +1877,56 @@ export default function App() {
               </form>
             ) : (
               <div className="space-y-6">
+                <div
+                  style={{ backgroundColor: PALETTE.superficie }}
+                  className="rounded-3xl p-6 sm:p-8 border border-[#B8B0A7]/35 space-y-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                      Centralização por Paciente (E-mail)
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPatientFilter('ALL')}
+                      className={`text-xs px-3.5 py-1.5 rounded-full border ${
+                        selectedPatientFilter === 'ALL'
+                          ? 'bg-[#5A2632] text-[#F3EEE7] border-[#5A2632]'
+                          : 'bg-[#F3EEE7] text-[#17212B] border-[#B8B0A7]/40'
+                      }`}
+                    >
+                      Todos ({groupedPatients.length})
+                    </button>
+                  </div>
+
+                  {groupedPatients.length === 0 ? (
+                    <p className="text-xs text-[#17212B]/70">Nenhum paciente registrado ainda.</p>
+                  ) : (
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      {groupedPatients.map((p) => {
+                        const active = selectedPatientFilter === p.key;
+                        return (
+                          <button
+                            key={p.key}
+                            type="button"
+                            onClick={() => setSelectedPatientFilter(active ? 'ALL' : p.key)}
+                            style={{
+                              backgroundColor: active ? PALETTE.vinho : '#F3EEE7',
+                              color: active ? PALETTE.creme : PALETTE.marinho,
+                            }}
+                            className="text-left p-4 rounded-2xl border border-[#B8B0A7]/40 transition space-y-1"
+                          >
+                            <p className="text-sm font-semibold">{p.name}</p>
+                            <p className="text-xs opacity-80">{p.label}</p>
+                            <p className="text-[11px] opacity-80">
+                              {p.appointments.length} agendamento(s) • {p.notes.length} anotação(ões)
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
                 <form
                   onSubmit={handleSaveNote}
                   style={{ backgroundColor: PALETTE.superficie }}
@@ -1727,7 +1937,7 @@ export default function App() {
                   </h2>
                   <input
                     type="text"
-                    placeholder="Identificação / referência do caso (opcional)"
+                    placeholder="E-mail ou referência do paciente para agrupar (opcional)"
                     value={patientRef}
                     onChange={(e) => setPatientRef(e.target.value)}
                     className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
@@ -1741,10 +1951,11 @@ export default function App() {
                   />
                   <button
                     type="submit"
+                    disabled={isSavingNote}
                     style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                    className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full"
+                    className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full disabled:opacity-60"
                   >
-                    Salvar no Supabase
+                    {isSavingNote ? 'Salvando...' : 'Salvar no Supabase'}
                   </button>
                   {noteStatus && <p className="text-sm font-medium text-[#5A2632]">{noteStatus}</p>}
                 </form>
@@ -1754,12 +1965,12 @@ export default function App() {
                   className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-3"
                 >
                   <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
-                    Registros Salvos ({savedNotes.length})
+                    Registros Salvos ({filteredNotes.length})
                   </h2>
-                  {savedNotes.length === 0 ? (
-                    <p className="text-xs text-[#17212B]/70">Nenhuma anotação registrada ainda.</p>
+                  {filteredNotes.length === 0 ? (
+                    <p className="text-xs text-[#17212B]/70">Nenhuma anotação registrada para o filtro atual.</p>
                   ) : (
-                    savedNotes.map((n) => (
+                    filteredNotes.map((n) => (
                       <div key={n.id} className="rounded-2xl p-4 bg-[#F3EEE7]/70 border border-[#B8B0A7]/30 space-y-1">
                         <p className="text-xs font-semibold text-[#5A2632]">{n.patient_reference || 'Registro Geral'}</p>
                         <p className="text-sm text-[#17212B]/85">{n.content}</p>
@@ -1773,18 +1984,20 @@ export default function App() {
                   className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-3"
                 >
                   <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
-                    Pré-Agendamentos Recebidos ({savedAppointments.length})
+                    Pré-Agendamentos Recebidos ({filteredAppointments.length})
                   </h2>
-                  {savedAppointments.length === 0 ? (
-                    <p className="text-xs text-[#17212B]/70">Nenhum pré-agendamento registrado ainda.</p>
+                  {filteredAppointments.length === 0 ? (
+                    <p className="text-xs text-[#17212B]/70">Nenhum pré-agendamento para o filtro atual.</p>
                   ) : (
-                    savedAppointments.map((a) => (
+                    filteredAppointments.map((a) => (
                       <div key={a.id} className="rounded-2xl p-4 bg-[#F3EEE7]/70 border border-[#B8B0A7]/30 text-xs space-y-1">
                         <p className="font-semibold text-sm">
                           {a.appointment_date} às {a.appointment_time} — {a.patient_name}
                         </p>
                         <p className="text-[#17212B]/75">
-                          E-mail: {a.patient_email} • Pagamento: {a.payment_method} • Status: {a.status}
+                          E-mail: {a.patient_email}
+                          {a.patient_cpf ? ` • CPF: ${a.patient_cpf}` : ''} • Pagamento: {a.payment_method} • Status:{' '}
+                          {a.status}
                         </p>
                       </div>
                     ))
