@@ -443,19 +443,22 @@ export default function App() {
   const [sessionHistory, setSessionHistory] = useState(readStoredHistory);
   const [activePatientCallUrl, setActivePatientCallUrl] = useState('');
 
+  // Login do paciente com e-mail e senha
+  const [patientAuthMode, setPatientAuthMode] = useState('login'); // 'login' | 'signup'
+  const [patientAuthName, setPatientAuthName] = useState('');
+  const [patientAuthEmail, setPatientAuthEmail] = useState('');
+  const [patientAuthPassword, setPatientAuthPassword] = useState('');
+  const [patientAuthStatus, setPatientAuthStatus] = useState('');
+  const [isSubmittingPatientAuth, setIsSubmittingPatientAuth] = useState(false);
+
   // Chat / Recados de Contingência (Paciente & Terapeuta)
   const [patientMessages, setPatientMessages] = useState([]);
   const [newPatientMessage, setNewPatientMessage] = useState('');
   const [messageStatus, setMessageStatus] = useState('');
   const [isSendingMessage, setIsSendingMessage] = useState(false);
   const [clinicianReplyText, setClinicianReplyText] = useState('');
-  const [clinicianReplyTargetEmail, setClinicianReplyTargetEmail] = useState('');
+  const [clinicianReplyTargetKey, setClinicianReplyTargetKey] = useState('');
   const [isSendingClinicianReply, setIsSendingClinicianReply] = useState(false);
-
-  // Login do paciente (por e-mail via Supabase Auth OTP/Magic Link)
-  const [patientLoginEmail, setPatientLoginEmail] = useState('');
-  const [patientLoginStatus, setPatientLoginStatus] = useState('');
-  const [isSendingPatientLogin, setIsSendingPatientLogin] = useState(false);
 
   // Autenticação e Painel Clínico
   const [session, setSession] = useState(null);
@@ -557,6 +560,8 @@ export default function App() {
   }, [latestAppointment, patientEmail, session]);
 
   const displayPatientName = useMemo(() => {
+    const metaName = session?.user?.user_metadata?.full_name;
+    if (metaName && String(metaName).trim()) return String(metaName).trim();
     if (latestAppointment?.patient_name && latestAppointment.patient_name !== 'Paciente') {
       return latestAppointment.patient_name;
     }
@@ -564,7 +569,7 @@ export default function App() {
     if (quizRespondentName.trim()) return quizRespondentName.trim();
     if (session?.user?.email) return session.user.email.split('@')[0];
     return '';
-  }, [latestAppointment, patientName, quizRespondentName, session]);
+  }, [session, latestAppointment, patientName, quizRespondentName]);
 
   async function loadMessagesForEmail(targetEmail) {
     if (!supabase) return;
@@ -589,7 +594,6 @@ export default function App() {
     }
   }, [section, activePatientEmail]);
 
-  // Atualização em tempo real / periódica para o chat funcionar como conversa ao vivo
   useEffect(() => {
     if (!supabase) return;
     if (section !== 'area-paciente' && !(section === 'painel-clinico' && session)) return;
@@ -626,7 +630,6 @@ export default function App() {
     };
   }, [section, session, activePatientEmail]);
 
-  // Sincroniza consultas do paciente autenticado ou conhecido por e-mail
   useEffect(() => {
     async function syncPatientRecords() {
       const targetEmail = activePatientEmail;
@@ -641,7 +644,7 @@ export default function App() {
       if (data && data.length > 0) {
         const latest = data[0];
         const hydratedLatest = {
-          patient_name: latest.patient_name || targetEmail.split('@')[0],
+          patient_name: latest.patient_name || displayPatientName || targetEmail.split('@')[0],
           patient_email: normalizeEmail(latest.patient_email),
           appointment_date: latest.appointment_date,
           appointment_time: latest.appointment_time,
@@ -651,7 +654,7 @@ export default function App() {
           status: 'Agendada',
         };
         setLatestAppointment(hydratedLatest);
-        setPatientName((prev) => prev.trim() || latest.patient_name || '');
+        setPatientName((prev) => prev.trim() || latest.patient_name || displayPatientName || '');
         setPatientEmail((prev) => prev.trim() || normalizeEmail(latest.patient_email));
         setSessionHistory(
           data.map((item) => ({
@@ -662,7 +665,7 @@ export default function App() {
       }
     }
     syncPatientRecords();
-  }, [activePatientEmail]);
+  }, [activePatientEmail, displayPatientName]);
 
   async function loadClinicalData() {
     if (!supabase || !session) return;
@@ -686,13 +689,13 @@ export default function App() {
   function navigateTo(nextSection) {
     if (nextSection === 'agendar') {
       const knownName =
+        displayPatientName ||
         latestAppointment?.patient_name ||
-        quizRespondentName.trim() ||
-        (session?.user?.email ? session.user.email.split('@')[0] : '');
+        quizRespondentName.trim();
       const knownEmail =
+        activePatientEmail ||
         normalizeEmail(latestAppointment?.patient_email) ||
-        normalizeEmail(quizRespondentEmail) ||
-        normalizeEmail(session?.user?.email);
+        normalizeEmail(quizRespondentEmail);
 
       if (!patientName.trim() && knownName && knownName !== 'Paciente') {
         setPatientName(knownName);
@@ -741,21 +744,87 @@ export default function App() {
     }
   }
 
+  // Agrupa pacientes normalizando o e-mail (minúsculo e sem espaços extras)
+  const groupedPatients = useMemo(() => {
+    const map = new Map();
+
+    const ensureEntry = (rawEmail, fallbackName) => {
+      const key = normalizeEmail(rawEmail) || 'sem-email';
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          label: key === 'sem-email' ? 'Sem e-mail informado' : key,
+          name: fallbackName && fallbackName.trim() ? fallbackName.trim() : 'Paciente',
+          appointments: [],
+          notes: [],
+          messages: [],
+        });
+      } else if (fallbackName && fallbackName.trim() && fallbackName !== 'Paciente' && map.get(key).name === 'Paciente') {
+        map.get(key).name = fallbackName.trim();
+      }
+      return map.get(key);
+    };
+
+    for (const appt of savedAppointments) {
+      ensureEntry(appt.patient_email, appt.patient_name).appointments.push(appt);
+    }
+
+    for (const note of savedNotes) {
+      const cleanRef = normalizeEmail(note.patient_reference);
+      if (cleanRef && cleanRef.includes('@')) {
+        ensureEntry(cleanRef, cleanRef).notes.push(note);
+      } else {
+        const key = cleanRef || 'registro-geral';
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            label: note.patient_reference || 'Registro Geral',
+            name: note.patient_reference || 'Registro Geral',
+            appointments: [],
+            notes: [],
+            messages: [],
+          });
+        }
+        map.get(key).notes.push(note);
+      }
+    }
+
+    for (const msg of patientMessages) {
+      ensureEntry(msg.patient_email, msg.patient_name).messages.push(msg);
+    }
+
+    return Array.from(map.values());
+  }, [savedAppointments, savedNotes, patientMessages]);
+
+  const selectablePatientsForClinician = useMemo(
+    () => groupedPatients.filter((p) => p.key.includes('@')),
+    [groupedPatients]
+  );
+
+  useEffect(() => {
+    if (selectedPatientFilter !== 'ALL' && selectedPatientFilter !== 'registro-geral' && selectedPatientFilter !== 'sem-email') {
+      setClinicianReplyTargetKey(selectedPatientFilter);
+      setPatientRef(selectedPatientFilter);
+    } else if (!clinicianReplyTargetKey && selectablePatientsForClinician.length > 0) {
+      setClinicianReplyTargetKey(selectablePatientsForClinician[0].key);
+    }
+  }, [selectedPatientFilter, selectablePatientsForClinician, clinicianReplyTargetKey]);
+
   async function handleSendClinicianReply(e) {
     e.preventDefault();
     if (isSendingClinicianReply || !clinicianReplyText.trim()) return;
-    const targetEmail =
-      selectedPatientFilter !== 'ALL' && selectedPatientFilter !== 'sem-email'
-        ? normalizeEmail(selectedPatientFilter)
-        : normalizeEmail(clinicianReplyTargetEmail);
-    if (!targetEmail) return;
+    const targetKey =
+      selectedPatientFilter !== 'ALL' && selectedPatientFilter !== 'registro-geral' && selectedPatientFilter !== 'sem-email'
+        ? selectedPatientFilter
+        : clinicianReplyTargetKey;
+    if (!targetKey || !targetKey.includes('@')) return;
 
     setIsSendingClinicianReply(true);
     try {
-      const targetPatient = groupedPatients.find((p) => p.key === targetEmail);
+      const targetPatient = groupedPatients.find((p) => p.key === targetKey);
       const { error } = await supabase.from('patient_messages').insert([
         {
-          patient_email: targetEmail,
+          patient_email: targetKey,
           patient_name: targetPatient?.name || 'Paciente',
           sender_role: 'psychologist',
           content: clinicianReplyText.trim(),
@@ -826,34 +895,71 @@ export default function App() {
     await loadAvailableSlots();
   }
 
-  async function handlePatientEmailLogin(e) {
+  async function handlePatientPasswordAuth(e) {
     e.preventDefault();
-    if (isSendingPatientLogin) return;
-    const cleanEmail = normalizeEmail(patientLoginEmail);
+    if (isSubmittingPatientAuth) return;
+    const cleanEmail = normalizeEmail(patientAuthEmail);
+    const cleanName = patientAuthName.trim();
+
     if (!cleanEmail || !cleanEmail.includes('@')) {
-      setPatientLoginStatus('Informe um e-mail válido.');
+      setPatientAuthStatus('Informe um e-mail válido.');
+      return;
+    }
+    if (!patientAuthPassword || patientAuthPassword.length < 6) {
+      setPatientAuthStatus('A senha deve ter pelo menos 6 caracteres.');
+      return;
+    }
+    if (patientAuthMode === 'signup' && !cleanName) {
+      setPatientAuthStatus('Informe seu nome completo para criar a conta.');
       return;
     }
     if (!supabase) {
-      setPatientLoginStatus('Autenticação indisponível no momento.');
+      setPatientAuthStatus('Autenticação indisponível no momento.');
       return;
     }
-    setIsSendingPatientLogin(true);
-    setPatientLoginStatus('');
+
+    setIsSubmittingPatientAuth(true);
+    setPatientAuthStatus('');
     try {
-      const { error } = await supabase.auth.signInWithOtp({
-        email: cleanEmail,
-        options: {
-          emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}/#area-paciente` : undefined,
-        },
-      });
-      if (error) {
-        setPatientLoginStatus('Não foi possível enviar o link de acesso agora.');
+      if (patientAuthMode === 'signup') {
+        const { data, error } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password: patientAuthPassword,
+          options: {
+            data: { full_name: cleanName },
+          },
+        });
+        if (error) {
+          setPatientAuthStatus(error.message || 'Não foi possível criar a conta agora.');
+        } else {
+          setPatientName(cleanName);
+          setPatientEmail(cleanEmail);
+          setPatientAuthPassword('');
+          if (data?.session) {
+            setPatientAuthStatus(`Conta criada e sessão iniciada para ${cleanEmail}.`);
+          } else {
+            setPatientAuthStatus(
+              `Conta criada para ${cleanEmail}. Se a confirmação de e-mail estiver ativa no Supabase, confirme o link e faça login.`
+            );
+          }
+        }
       } else {
-        setPatientLoginStatus(`Enviamos um link de acesso para ${cleanEmail}. Confira sua caixa de entrada.`);
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password: patientAuthPassword,
+        });
+        if (error) {
+          setPatientAuthStatus('E-mail ou senha inválidos.');
+        } else {
+          const userMetaName = data?.user?.user_metadata?.full_name;
+          if (userMetaName) setPatientName(String(userMetaName));
+          setPatientEmail(cleanEmail);
+          setPatientAuthPassword('');
+          setPatientAuthStatus('');
+        }
       }
     } finally {
-      setIsSendingPatientLogin(false);
+      setIsSubmittingPatientAuth(false);
     }
   }
 
@@ -872,7 +978,8 @@ export default function App() {
     setPatientMessages([]);
     setPatientName('');
     setPatientEmail('');
-    setPatientLoginStatus('');
+    setPatientAuthPassword('');
+    setPatientAuthStatus('');
     if (supabase && session) {
       await supabase.auth.signOut();
     }
@@ -1085,7 +1192,10 @@ export default function App() {
     }
     setIsSavingNote(true);
     try {
-      const cleanRef = normalizeEmail(patientRef) || patientRef.trim() || 'Registro Geral';
+      const cleanRef =
+        selectedPatientFilter !== 'ALL' && selectedPatientFilter !== 'registro-geral' && selectedPatientFilter !== 'sem-email'
+          ? selectedPatientFilter
+          : normalizeEmail(patientRef) || patientRef.trim() || 'Registro Geral';
       const { error } = await supabase.from('clinical_notes').insert([
         {
           user_id: session.user.id,
@@ -1104,58 +1214,6 @@ export default function App() {
       setIsSavingNote(false);
     }
   }
-
-  // Agrupa pacientes normalizando o e-mail (minúsculo e sem espaços extras)
-  const groupedPatients = useMemo(() => {
-    const map = new Map();
-
-    const ensureEntry = (rawEmail, fallbackName) => {
-      const key = normalizeEmail(rawEmail) || 'sem-email';
-      if (!map.has(key)) {
-        map.set(key, {
-          key,
-          label: key === 'sem-email' ? 'Sem e-mail informado' : key,
-          name: fallbackName || 'Paciente',
-          appointments: [],
-          notes: [],
-          messages: [],
-        });
-      } else if (fallbackName && fallbackName !== 'Paciente' && map.get(key).name === 'Paciente') {
-        map.get(key).name = fallbackName;
-      }
-      return map.get(key);
-    };
-
-    for (const appt of savedAppointments) {
-      ensureEntry(appt.patient_email, appt.patient_name).appointments.push(appt);
-    }
-
-    for (const note of savedNotes) {
-      const cleanRef = normalizeEmail(note.patient_reference);
-      if (cleanRef && cleanRef.includes('@')) {
-        ensureEntry(cleanRef, cleanRef).notes.push(note);
-      } else {
-        const key = cleanRef || 'registro-geral';
-        if (!map.has(key)) {
-          map.set(key, {
-            key,
-            label: note.patient_reference || 'Registro Geral',
-            name: note.patient_reference || 'Registro Geral',
-            appointments: [],
-            notes: [],
-            messages: [],
-          });
-        }
-        map.get(key).notes.push(note);
-      }
-    }
-
-    for (const msg of patientMessages) {
-      ensureEntry(msg.patient_email, msg.patient_name).messages.push(msg);
-    }
-
-    return Array.from(map.values());
-  }, [savedAppointments, savedNotes, patientMessages]);
 
   const filteredAppointments = useMemo(() => {
     if (selectedPatientFilter === 'ALL') return savedAppointments;
@@ -1179,6 +1237,14 @@ export default function App() {
       (m) => (normalizeEmail(m.patient_email) || 'sem-email') === selectedPatientFilter
     );
   }, [patientMessages, selectedPatientFilter]);
+
+  const activeTargetPatientObj = useMemo(() => {
+    const key =
+      selectedPatientFilter !== 'ALL' && selectedPatientFilter !== 'registro-geral' && selectedPatientFilter !== 'sem-email'
+        ? selectedPatientFilter
+        : clinicianReplyTargetKey;
+    return groupedPatients.find((p) => p.key === key) || null;
+  }, [selectedPatientFilter, clinicianReplyTargetKey, groupedPatients]);
 
   const hasPatientView = Boolean(latestAppointment || session?.user?.email);
 
@@ -1919,37 +1985,95 @@ export default function App() {
             {!hasPatientView ? (
               <div className="grid md:grid-cols-2 gap-7">
                 <form
-                  onSubmit={handlePatientEmailLogin}
+                  onSubmit={handlePatientPasswordAuth}
                   style={{ backgroundColor: PALETTE.superficie }}
                   className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-4"
                 >
-                  <p className="text-[11px] uppercase tracking-[0.18em] text-[#5A2632] font-semibold">
-                    Já tem cadastro, agendamento ou curso?
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPatientAuthMode('login');
+                        setPatientAuthStatus('');
+                      }}
+                      style={{
+                        backgroundColor: patientAuthMode === 'login' ? PALETTE.vinho : '#F3EEE7',
+                        color: patientAuthMode === 'login' ? PALETTE.creme : PALETTE.marinho,
+                      }}
+                      className="text-[11px] uppercase tracking-wider font-semibold px-4 py-1.5 rounded-full border border-[#B8B0A7]/40"
+                    >
+                      Entrar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPatientAuthMode('signup');
+                        setPatientAuthStatus('');
+                      }}
+                      style={{
+                        backgroundColor: patientAuthMode === 'signup' ? PALETTE.vinho : '#F3EEE7',
+                        color: patientAuthMode === 'signup' ? PALETTE.creme : PALETTE.marinho,
+                      }}
+                      className="text-[11px] uppercase tracking-wider font-semibold px-4 py-1.5 rounded-full border border-[#B8B0A7]/40"
+                    >
+                      Criar Conta
+                    </button>
+                  </div>
+
                   <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-semibold">
-                    Entrar com seu e-mail
+                    {patientAuthMode === 'login' ? 'Entrar com e-mail e senha' : 'Criar conta de paciente'}
                   </h2>
                   <p className="text-xs sm:text-sm text-[#17212B]/80">
-                    Digite o e-mail usado no seu agendamento ou questionário para receber um link seguro de acesso.
+                    {patientAuthMode === 'login'
+                      ? 'Acesse suas consultas, sala de vídeo, chat e cursos com sua senha.'
+                      : 'Cadastre seu nome, e-mail e senha para acompanhar suas sessões com praticidade.'}
                   </p>
+
+                  {patientAuthMode === 'signup' && (
+                    <input
+                      type="text"
+                      required
+                      placeholder="Seu nome completo"
+                      value={patientAuthName}
+                      onChange={(e) => setPatientAuthName(e.target.value)}
+                      className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                    />
+                  )}
+
                   <input
                     type="email"
                     required
-                    placeholder="seu@email.com"
-                    value={patientLoginEmail}
-                    onChange={(e) => setPatientLoginEmail(e.target.value)}
+                    placeholder="Seu e-mail"
+                    value={patientAuthEmail}
+                    onChange={(e) => setPatientAuthEmail(e.target.value)}
                     className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
                   />
-                  {patientLoginStatus && (
-                    <p className="text-xs font-medium text-[#5A2632]">{patientLoginStatus}</p>
+
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    placeholder="Sua senha (mínimo 6 caracteres)"
+                    value={patientAuthPassword}
+                    onChange={(e) => setPatientAuthPassword(e.target.value)}
+                    className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                  />
+
+                  {patientAuthStatus && (
+                    <p className="text-xs font-medium text-[#5A2632]">{patientAuthStatus}</p>
                   )}
+
                   <button
                     type="submit"
-                    disabled={isSendingPatientLogin}
+                    disabled={isSubmittingPatientAuth}
                     style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
                     className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full disabled:opacity-60"
                   >
-                    {isSendingPatientLogin ? 'Enviando link...' : 'Receber Link de Acesso →'}
+                    {isSubmittingPatientAuth
+                      ? 'Processando...'
+                      : patientAuthMode === 'login'
+                      ? 'Entrar na Área do Paciente →'
+                      : 'Cadastrar e Acessar →'}
                   </button>
                 </form>
 
@@ -1962,11 +2086,11 @@ export default function App() {
                       Primeiro Acesso
                     </p>
                     <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-semibold">
-                      Nenhuma consulta ativa neste navegador
+                      Ainda não tem sessão agendada?
                     </h2>
                     <p className="text-xs sm:text-sm leading-relaxed text-[#17212B]/80">
-                      Se este for seu primeiro acesso, você pode responder ao questionário de autorreflexão ou agendar
-                      uma sessão de psicoterapia online.
+                      Você pode começar respondendo ao questionário de autorreflexão ou agendar diretamente uma
+                      consulta online com o Psicólogo Ronald.
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-3 pt-2">
@@ -2624,10 +2748,10 @@ export default function App() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
-                        Centralização por Paciente (E-mail)
+                        Pacientes Cadastrados
                       </h2>
                       <p className="text-xs text-[#17212B]/65">
-                        Clique em um paciente para abrir a conversa e filtrar seus registros.
+                        Selecione um paciente pelo nome para filtrar registros, conversar no chat e salvar anotações.
                       </p>
                     </div>
                     <button
@@ -2657,7 +2781,8 @@ export default function App() {
                               const nextFilter = active ? 'ALL' : p.key;
                               setSelectedPatientFilter(nextFilter);
                               if (!active && p.key.includes('@')) {
-                                setClinicianReplyTargetEmail(p.key);
+                                setClinicianReplyTargetKey(p.key);
+                                setPatientRef(p.key);
                               }
                             }}
                             style={{
@@ -2667,7 +2792,7 @@ export default function App() {
                             className="text-left p-4 rounded-2xl border border-[#B8B0A7]/40 transition space-y-1"
                           >
                             <p className="text-sm font-semibold">{p.name}</p>
-                            <p className="text-xs opacity-80">{p.label}</p>
+                            <p className="text-[11px] opacity-75">{p.label}</p>
                             <p className="text-[11px] opacity-80">
                               {p.appointments.length} agendamento(s) • {p.notes.length} anotação(ões) •{' '}
                               {p.messages.length} msg(s)
@@ -2689,9 +2814,9 @@ export default function App() {
                         Chat de Contingência &amp; Contato
                       </h2>
                       <p className="text-xs text-[#17212B]/65">
-                        {selectedPatientFilter !== 'ALL'
-                          ? `Conversa filtrada: ${selectedPatientFilter}`
-                          : 'Selecione um paciente acima ou informe o e-mail para responder.'}
+                        {activeTargetPatientObj
+                          ? `Conversa com ${activeTargetPatientObj.name} (${activeTargetPatientObj.label})`
+                          : 'Escolha um paciente na lista para conversar.'}
                       </p>
                     </div>
                     <span className="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#F3EEE7] border border-[#B8B0A7]/40 text-[#17212B]/70">
@@ -2719,8 +2844,8 @@ export default function App() {
                             <div className="flex items-center justify-between gap-3 text-[10px] opacity-85">
                               <span className="font-semibold">
                                 {isClinician
-                                  ? `Você → ${msg.patient_email}`
-                                  : `${msg.patient_name} (${msg.patient_email})`}
+                                  ? `Você → ${msg.patient_name || msg.patient_email}`
+                                  : `${msg.patient_name || 'Paciente'}`}
                               </span>
                               <span>{formatMessageTime(msg.created_at)}</span>
                             </div>
@@ -2732,28 +2857,52 @@ export default function App() {
                   </div>
 
                   <form onSubmit={handleSendClinicianReply} className="space-y-3 pt-1">
-                    {selectedPatientFilter === 'ALL' && (
-                      <input
-                        type="email"
-                        required
-                        placeholder="E-mail do paciente destinatário"
-                        value={clinicianReplyTargetEmail}
-                        onChange={(e) => setClinicianReplyTargetEmail(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-xs"
-                      />
+                    {selectablePatientsForClinician.length > 0 && (
+                      <div className="space-y-1">
+                        <label className="block text-xs font-medium text-[#17212B]/80">
+                          Paciente para responder:
+                        </label>
+                        <select
+                          value={
+                            selectedPatientFilter !== 'ALL' &&
+                            selectedPatientFilter !== 'registro-geral' &&
+                            selectedPatientFilter !== 'sem-email'
+                              ? selectedPatientFilter
+                              : clinicianReplyTargetKey
+                          }
+                          onChange={(e) => {
+                            const nextKey = e.target.value;
+                            setClinicianReplyTargetKey(nextKey);
+                            setSelectedPatientFilter(nextKey);
+                            setPatientRef(nextKey);
+                          }}
+                          className="w-full px-4 py-2.5 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-xs font-medium"
+                        >
+                          {selectablePatientsForClinician.map((p) => (
+                            <option key={p.key} value={p.key}>
+                              {p.name} — {p.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     )}
+
                     <div className="flex items-center gap-2.5">
                       <input
                         type="text"
                         required
-                        placeholder="Escreva sua resposta..."
+                        placeholder={
+                          activeTargetPatientObj
+                            ? `Responder para ${activeTargetPatientObj.name}...`
+                            : 'Escreva sua resposta...'
+                        }
                         value={clinicianReplyText}
                         onChange={(e) => setClinicianReplyText(e.target.value)}
                         className="flex-1 px-4 py-2.5 rounded-full border border-[#B8B0A7]/50 bg-[#F3EEE7] text-xs"
                       />
                       <button
                         type="submit"
-                        disabled={isSendingClinicianReply}
+                        disabled={isSendingClinicianReply || selectablePatientsForClinician.length === 0}
                         style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
                         className="text-xs uppercase tracking-wider font-semibold px-5 py-2.5 rounded-full disabled:opacity-60"
                       >
@@ -2771,13 +2920,41 @@ export default function App() {
                   <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
                     Nova Anotação Clínica
                   </h2>
-                  <input
-                    type="text"
-                    placeholder="E-mail ou referência do paciente para agrupar (opcional)"
-                    value={patientRef}
-                    onChange={(e) => setPatientRef(e.target.value)}
-                    className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
-                  />
+
+                  {selectablePatientsForClinician.length > 0 ? (
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-[#17212B]/80">
+                        Vincular ao paciente:
+                      </label>
+                      <select
+                        value={
+                          selectedPatientFilter !== 'ALL' &&
+                          selectedPatientFilter !== 'registro-geral' &&
+                          selectedPatientFilter !== 'sem-email'
+                            ? selectedPatientFilter
+                            : normalizeEmail(patientRef) || 'Registro Geral'
+                        }
+                        onChange={(e) => setPatientRef(e.target.value)}
+                        className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                      >
+                        <option value="Registro Geral">Registro Geral</option>
+                        {selectablePatientsForClinician.map((p) => (
+                          <option key={p.key} value={p.key}>
+                            {p.name} ({p.label})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <input
+                      type="text"
+                      placeholder="Referência do registro (opcional)"
+                      value={patientRef}
+                      onChange={(e) => setPatientRef(e.target.value)}
+                      className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                    />
+                  )}
+
                   <textarea
                     rows={4}
                     placeholder="Escreva a observação ou evolução clínica..."
@@ -2806,12 +2983,17 @@ export default function App() {
                   {filteredNotes.length === 0 ? (
                     <p className="text-xs text-[#17212B]/70">Nenhuma anotação registrada para o filtro atual.</p>
                   ) : (
-                    filteredNotes.map((n) => (
-                      <div key={n.id} className="rounded-2xl p-4 bg-[#F3EEE7]/70 border border-[#B8B0A7]/30 space-y-1">
-                        <p className="text-xs font-semibold text-[#5A2632]">{n.patient_reference || 'Registro Geral'}</p>
-                        <p className="text-sm text-[#17212B]/85">{n.content}</p>
-                      </div>
-                    ))
+                    filteredNotes.map((n) => {
+                      const matchedPatient = groupedPatients.find((p) => p.key === normalizeEmail(n.patient_reference));
+                      return (
+                        <div key={n.id} className="rounded-2xl p-4 bg-[#F3EEE7]/70 border border-[#B8B0A7]/30 space-y-1">
+                          <p className="text-xs font-semibold text-[#5A2632]">
+                            {matchedPatient ? `${matchedPatient.name} • ${matchedPatient.label}` : n.patient_reference || 'Registro Geral'}
+                          </p>
+                          <p className="text-sm text-[#17212B]/85">{n.content}</p>
+                        </div>
+                      );
+                    })
                   )}
                 </div>
 
