@@ -412,8 +412,9 @@ export default function App() {
   const [section, setSection] = useState('inicio');
   const [selectedPillarId, setSelectedPillarId] = useState('relacionamentos');
 
-  // Questionário
+  // Questionário dividido em etapas por bloco
   const [quizStarted, setQuizStarted] = useState(false);
+  const [quizBlockIndex, setQuizBlockIndex] = useState(0);
   const [quizRespondentName, setQuizRespondentName] = useState('');
   const [quizRespondentEmail, setQuizRespondentEmail] = useState('');
   const [quizFormError, setQuizFormError] = useState('');
@@ -444,7 +445,7 @@ export default function App() {
   const [activePatientCallUrl, setActivePatientCallUrl] = useState('');
 
   // Login do paciente com e-mail e senha
-  const [patientAuthMode, setPatientAuthMode] = useState('login'); // 'login' | 'signup'
+  const [patientAuthMode, setPatientAuthMode] = useState('login');
   const [patientAuthName, setPatientAuthName] = useState('');
   const [patientAuthEmail, setPatientAuthEmail] = useState('');
   const [patientAuthPassword, setPatientAuthPassword] = useState('');
@@ -744,7 +745,6 @@ export default function App() {
     }
   }
 
-  // Agrupa pacientes normalizando o e-mail (minúsculo e sem espaços extras)
   const groupedPatients = useMemo(() => {
     const map = new Map();
 
@@ -930,16 +930,16 @@ export default function App() {
           },
         });
         if (error) {
-          setPatientAuthStatus(error.message || 'Não foi possível criar a conta agora.');
+          setPatientAuthStatus('Não foi possível concluir o cadastro agora. Verifique os dados e tente novamente.');
         } else {
           setPatientName(cleanName);
           setPatientEmail(cleanEmail);
           setPatientAuthPassword('');
           if (data?.session) {
-            setPatientAuthStatus(`Conta criada e sessão iniciada para ${cleanEmail}.`);
+            setPatientAuthStatus('Cadastro concluído. Seu acesso já está liberado.');
           } else {
             setPatientAuthStatus(
-              `Conta criada para ${cleanEmail}. Se a confirmação de e-mail estiver ativa no Supabase, confirme o link e faça login.`
+              'Cadastro realizado. Se a confirmação por e-mail estiver habilitada para o seu acesso, confira sua caixa de entrada e a pasta de spam antes de entrar.'
             );
           }
         }
@@ -997,6 +997,7 @@ export default function App() {
   );
 
   const allItems = useMemo(() => QUIZ_BLOCKS.flatMap((b) => b.items), []);
+  const activeQuizBlock = QUIZ_BLOCKS[quizBlockIndex] || QUIZ_BLOCKS[0];
 
   const blockAverages = useMemo(() => {
     return QUIZ_BLOCKS.map((block) => {
@@ -1269,7 +1270,7 @@ export default function App() {
             </span>
           </button>
 
-          <nav className="flex flex-wrap items-center gap-5 text-sm">
+          <nav className="flex flex-wrap items-center gap-6 text-[12px] tracking-[0.6px] font-medium">
             {[
               { id: 'inicio', label: 'Início' },
               { id: 'terapia-online', label: 'Terapia Online' },
@@ -1284,9 +1285,9 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => navigateTo(item.id)}
-                  className={`py-1 transition ${
+                  className={`pb-1 transition ${
                     active
-                      ? 'font-semibold text-[#17212B] underline underline-offset-8 decoration-[#5A2632]'
+                      ? 'font-semibold text-[#5A2632] border-b-2 border-[#5A2632]'
                       : 'text-[#17212B]/80 hover:text-[#17212B]'
                   }`}
                 >
@@ -1300,17 +1301,17 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigateTo('area-paciente')}
-              className="text-[11px] uppercase tracking-wider font-medium px-4 py-2 rounded-full border border-[#17212B]/25 bg-[#FAF8F5] hover:bg-[#17212B] hover:text-[#F3EEE7] transition"
+              className="text-[12px] tracking-[0.6px] font-semibold px-4 py-2 rounded-full border border-[#17212B]/30 bg-transparent hover:bg-[#17212B] hover:text-[#F3EEE7] transition"
             >
-              Área do Paciente
+              ÁREA DO PACIENTE
             </button>
             <button
               type="button"
               onClick={() => navigateTo('agendar')}
               style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-              className="text-[11px] uppercase tracking-wider font-medium px-4 py-2 rounded-full hover:opacity-90 transition"
+              className="text-[12px] tracking-[0.6px] font-semibold px-5 py-2.5 rounded-full shadow-sm hover:opacity-90 transition"
             >
-              Agendar Consulta
+              AGENDAR CONSULTA
             </button>
           </div>
         </div>
@@ -1319,7 +1320,7 @@ export default function App() {
       <main className="flex-1">
         {section === 'inicio' && (
           <>
-            <section className="max-w-6xl mx-auto px-6 pt-14 pb-16">
+            <section className="max-w-6xl mx-auto px-6 pt-14 pb-16 relative">
               <div className="grid lg:grid-cols-12 gap-10 items-center">
                 <div className="lg:col-span-7">
                   <div
@@ -1331,8 +1332,8 @@ export default function App() {
                   </div>
 
                   <h1
-                    style={{ fontFamily: "'Cormorant Garamond', serif" }}
-                    className="text-5xl sm:text-6xl font-semibold leading-[1.06] mb-5"
+                    style={{ fontFamily: "'Cormorant Garamond', serif", letterSpacing: '-1.5px' }}
+                    className="text-5xl sm:text-[60px] font-normal leading-none mt-3 mb-5"
                   >
                     Oi, sou o Rô. Psicólogo.
                   </h1>
@@ -1356,16 +1357,16 @@ export default function App() {
                       type="button"
                       onClick={() => navigateTo('agendar')}
                       style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                      className="text-xs uppercase tracking-wider font-semibold px-6 py-3.5 rounded-full hover:opacity-90 transition"
+                      className="text-[12px] tracking-[0.6px] font-semibold px-8 py-4 rounded-full shadow-md hover:opacity-90 transition"
                     >
-                      Agendar Consulta Online →
+                      AGENDAR CONSULTA ONLINE →
                     </button>
                     <button
                       type="button"
                       onClick={() => navigateTo('questionario')}
-                      className="text-xs uppercase tracking-wider font-semibold px-6 py-3.5 rounded-full border border-[#17212B]/20 bg-[#FAF8F5] hover:bg-[#17212B] hover:text-[#F3EEE7] transition"
+                      className="text-[12px] tracking-[0.6px] font-semibold px-8 py-4 rounded-full border border-[#B8B0A7]/40 bg-white hover:bg-[#FAF8F5] transition"
                     >
-                      Questionário Gratuito
+                      QUESTIONÁRIO GRATUITO
                     </button>
                   </div>
                 </div>
@@ -1373,7 +1374,7 @@ export default function App() {
                 <div className="lg:col-span-5">
                   <div
                     style={{ backgroundColor: PALETTE.marinho, color: PALETTE.creme }}
-                    className="rounded-3xl p-8 sm:p-10 shadow-sm flex flex-col justify-between min-h-[340px]"
+                    className="rounded-2xl p-10 shadow-xl flex flex-col justify-between min-h-[394px]"
                   >
                     <div>
                       <p
@@ -1410,7 +1411,7 @@ export default function App() {
                 <p className="text-[11px] uppercase tracking-[0.2em] text-[#5A2632] font-semibold mb-2">
                   Os Três Pilares da Marca
                 </p>
-                <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-semibold mb-2">
+                <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-normal leading-10 mb-2">
                   Onde focamos nossa atenção
                 </h2>
                 <p className="text-sm text-[#17212B]/75">
@@ -1422,8 +1423,7 @@ export default function App() {
                 {PILLARS.map((pillar) => (
                   <div
                     key={pillar.id}
-                    style={{ backgroundColor: PALETTE.superficie }}
-                    className="rounded-3xl p-7 border border-[#B8B0A7]/35 flex flex-col justify-between"
+                    className="rounded-2xl p-8 bg-white/70 border border-[#B8B0A7]/30 shadow-sm flex flex-col justify-between min-h-[314px]"
                   >
                     <div>
                       <div
@@ -1434,7 +1434,7 @@ export default function App() {
                       </div>
                       <h3
                         style={{ fontFamily: "'Cormorant Garamond', serif" }}
-                        className="text-2xl font-semibold mb-3"
+                        className="text-2xl font-normal leading-8 mb-3"
                       >
                         {pillar.title}
                       </h3>
@@ -1459,13 +1459,13 @@ export default function App() {
             <section className="max-w-6xl mx-auto px-6 pt-4 pb-16">
               <div
                 style={{ backgroundColor: PALETTE.marinho, color: PALETTE.creme }}
-                className="rounded-3xl p-8 sm:p-12 flex flex-col md:flex-row md:items-center md:justify-between gap-6"
+                className="rounded-3xl p-12 flex flex-col md:flex-row md:items-center md:justify-between gap-6"
               >
                 <div className="max-w-2xl">
                   <p style={{ color: PALETTE.rose }} className="text-[11px] uppercase tracking-[0.2em] font-semibold mb-2">
                     Agendamento Simplificado
                   </p>
-                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl sm:text-4xl font-semibold mb-3">
+                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-normal leading-10 mt-4 mb-3">
                     Sua consulta em poucos cliques
                   </h2>
                   <p className="text-sm leading-relaxed text-[#F3EEE7]/85">
@@ -1477,9 +1477,9 @@ export default function App() {
                   type="button"
                   onClick={() => navigateTo('agendar')}
                   style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                  className="text-xs uppercase tracking-wider font-semibold px-6 py-3.5 rounded-full whitespace-nowrap hover:opacity-90 transition"
+                  className="text-[12px] tracking-[0.6px] font-semibold px-7 py-4 rounded-full whitespace-nowrap hover:opacity-90 transition"
                 >
-                  Ver Horários Disponíveis →
+                  VER HORÁRIOS DISPONÍVEIS →
                 </button>
               </div>
             </section>
@@ -1492,7 +1492,7 @@ export default function App() {
               <p className="text-[11px] uppercase tracking-[0.2em] text-[#5A2632] font-semibold mb-2">
                 Serviço Principal
               </p>
-              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl sm:text-5xl font-semibold mb-2">
+              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-5xl font-normal leading-none mt-4 mb-2">
                 Psicoterapia Individual Online
               </h1>
               <p
@@ -1503,10 +1503,7 @@ export default function App() {
               </p>
             </div>
 
-            <div
-              style={{ backgroundColor: PALETTE.superficie }}
-              className="rounded-3xl p-8 sm:p-10 border border-[#B8B0A7]/35 space-y-6"
-            >
+            <div className="rounded-2xl p-12 mt-12 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-6">
               <p className="text-sm sm:text-base leading-relaxed text-[#17212B]/85">
                 A terapia pode ser um espaço para olhar com mais cuidado para situações que se repetem, escolhas que
                 parecem difíceis e sentimentos que nem sempre são simples de organizar. O trabalho começa pelo que está
@@ -1519,7 +1516,7 @@ export default function App() {
               </p>
 
               <div className="grid sm:grid-cols-2 gap-4 pt-2">
-                <div className="rounded-2xl p-5 bg-[#F3EEE7]/70 border border-[#B8B0A7]/30">
+                <div className="rounded-xl p-5 bg-[#F3EEE7]/50 border border-[#B8B0A7]/20">
                   <p className="text-[11px] uppercase tracking-wider font-semibold text-[#5A2632] mb-2">
                     Formato e Duração
                   </p>
@@ -1528,7 +1525,7 @@ export default function App() {
                     criptografada dentro da própria plataforma.
                   </p>
                 </div>
-                <div className="rounded-2xl p-5 bg-[#F3EEE7]/70 border border-[#B8B0A7]/30">
+                <div className="rounded-xl p-5 bg-[#F3EEE7]/50 border border-[#B8B0A7]/20">
                   <p className="text-[11px] uppercase tracking-wider font-semibold text-[#5A2632] mb-2">
                     Abordagem Científica
                   </p>
@@ -1544,9 +1541,9 @@ export default function App() {
                   type="button"
                   onClick={() => navigateTo('agendar')}
                   style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                  className="text-xs uppercase tracking-wider font-semibold px-7 py-3.5 rounded-full hover:opacity-90 transition"
+                  className="text-[12px] tracking-[0.6px] font-semibold px-8 py-4 rounded-full shadow-md hover:opacity-90 transition"
                 >
-                  Agendar Primeira Sessão Automatizada →
+                  AGENDAR PRIMEIRA SESSÃO AUTOMATIZADA →
                 </button>
               </div>
             </div>
@@ -1554,12 +1551,12 @@ export default function App() {
         )}
 
         {section === 'temas' && (
-          <section className="max-w-4xl mx-auto px-6 py-14">
+          <section className="max-w-5xl mx-auto px-6 py-14">
             <div className="text-center mb-8">
               <p className="text-[11px] uppercase tracking-[0.2em] text-[#5A2632] font-semibold mb-2">
                 Pilares Editoriais
               </p>
-              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl sm:text-5xl font-semibold mb-2">
+              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-5xl font-normal leading-none mt-4 mb-2">
                 Explorando os Temas
               </h1>
               <p
@@ -1569,7 +1566,7 @@ export default function App() {
                 Conflitos, transições e escolhas que moldam a nossa experiência cotidiana.
               </p>
 
-              <div className="flex flex-wrap justify-center gap-3">
+              <div className="flex flex-wrap justify-center gap-6">
                 {PILLARS.map((pillar) => {
                   const selected = pillar.id === activePillar.id;
                   return (
@@ -1578,10 +1575,10 @@ export default function App() {
                       type="button"
                       onClick={() => setSelectedPillarId(pillar.id)}
                       style={{
-                        backgroundColor: selected ? PALETTE.vinho : PALETTE.superficie,
+                        backgroundColor: selected ? PALETTE.vinho : 'rgba(255, 255, 255, 0.6)',
                         color: selected ? PALETTE.creme : PALETTE.marinho,
                       }}
-                      className="inline-flex items-center gap-2 text-xs uppercase tracking-wider font-semibold px-5 py-2.5 rounded-full border border-[#B8B0A7]/40 transition"
+                      className="inline-flex items-center gap-2 text-[12px] uppercase tracking-[0.6px] font-semibold px-5 py-3 rounded-full border border-[#B8B0A7]/30 shadow-sm transition"
                     >
                       <PillarIcon type={pillar.id} />
                       <span>{pillar.title}</span>
@@ -1591,11 +1588,8 @@ export default function App() {
               </div>
             </div>
 
-            <div
-              style={{ backgroundColor: PALETTE.superficie }}
-              className="rounded-3xl p-8 sm:p-10 border border-[#B8B0A7]/35 space-y-5"
-            >
-              <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-semibold">
+            <div className="rounded-2xl p-12 mt-12 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-5">
+              <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-normal leading-9">
                 {activePillar.heading}
               </h2>
               {activePillar.details.map((paragraph, idx) => (
@@ -1611,9 +1605,9 @@ export default function App() {
                   type="button"
                   onClick={() => navigateTo('questionario')}
                   style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                  className="text-xs uppercase tracking-wider font-semibold px-5 py-3 rounded-full"
+                  className="text-[12px] tracking-[0.6px] font-semibold px-6 py-3.5 rounded-full"
                 >
-                  Fazer o Questionário Gratuito
+                  FAZER O QUESTIONÁRIO GRATUITO
                 </button>
               </div>
             </div>
@@ -1623,10 +1617,7 @@ export default function App() {
         {section === 'questionario' && (
           <section className="max-w-3xl mx-auto px-6 py-14">
             {!quizStarted ? (
-              <div
-                style={{ backgroundColor: PALETTE.superficie }}
-                className="rounded-3xl p-8 sm:p-12 border border-[#B8B0A7]/35 space-y-6"
-              >
+              <div className="rounded-2xl p-10 sm:p-12 bg-white/90 border border-[#B8B0A7]/30 shadow-sm space-y-6">
                 <div
                   style={{ backgroundColor: PALETTE.roseSuave, color: PALETTE.vinho }}
                   className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] font-semibold px-3.5 py-1.5 rounded-full"
@@ -1635,7 +1626,7 @@ export default function App() {
                   <span>Ferramenta Autoral de Autorreflexão</span>
                 </div>
 
-                <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl sm:text-5xl font-semibold">
+                <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl sm:text-5xl font-normal">
                   Como você está?
                 </h1>
 
@@ -1647,12 +1638,11 @@ export default function App() {
                 </p>
 
                 <p className="text-sm sm:text-base leading-relaxed text-[#17212B]/80">
-                  Responda algumas perguntas sobre seu momento atual. No final, você recebe uma devolutiva para ajudar a
-                  observar quais áreas podem estar pedindo atenção e como você tem lidado com elas. Leva cerca de 3 a 5
-                  minutos.
+                  Responda algumas perguntas sobre seu momento atual em etapas curtas por tema. Ao final, você recebe
+                  uma devolutiva para observar quais áreas podem estar pedindo atenção. Leva cerca de 3 a 5 minutos.
                 </p>
 
-                <div className="rounded-2xl p-5 bg-[#F3EEE7]/70 border border-[#B8B0A7]/30 space-y-1">
+                <div className="rounded-xl p-5 bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 space-y-1">
                   <p className="text-[11px] uppercase tracking-wider font-semibold text-[#17212B]">
                     Instruções de Preenchimento
                   </p>
@@ -1663,26 +1653,29 @@ export default function App() {
                 </div>
 
                 <div className="pt-4 border-t border-[#B8B0A7]/35 flex flex-wrap items-center justify-between gap-4">
-                  <span className="text-xs text-[#17212B]/65">20 itens • Nome e e-mail para vínculo com agendamento</span>
+                  <span className="text-xs text-[#17212B]/65">5 etapas temáticas • 20 itens</span>
                   <button
                     type="button"
-                    onClick={() => setQuizStarted(true)}
+                    onClick={() => {
+                      setQuizBlockIndex(0);
+                      setQuizStarted(true);
+                    }}
                     style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                    className="text-xs uppercase tracking-wider font-semibold px-6 py-3.5 rounded-full hover:opacity-90 transition"
+                    className="text-[12px] tracking-[0.6px] font-semibold px-7 py-4 rounded-full shadow-md hover:opacity-90 transition"
                   >
-                    Começar o Questionário →
+                    COMEÇAR O QUESTIONÁRIO →
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="space-y-8">
+              <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.2em] text-[#5A2632] font-semibold">
-                      Como você está?
+                      Etapa {quizBlockIndex + 1} de {QUIZ_BLOCKS.length} • {activeQuizBlock.label}
                     </p>
-                    <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-semibold">
-                      Autorreflexão em 5 Contextos
+                    <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-normal">
+                      Como você está?
                     </h1>
                   </div>
                   <button
@@ -1697,92 +1690,139 @@ export default function App() {
                   </button>
                 </div>
 
+                <div className="grid grid-cols-5 gap-2">
+                  {QUIZ_BLOCKS.map((blk, idx) => {
+                    const isCurrent = idx === quizBlockIndex;
+                    const isCompleted = blk.items.every((it) => Boolean(answers[it.id]));
+                    return (
+                      <button
+                        key={blk.id}
+                        type="button"
+                        onClick={() => setQuizBlockIndex(idx)}
+                        style={{
+                          backgroundColor: isCurrent ? PALETTE.vinho : isCompleted ? PALETTE.marinho : 'rgba(255,255,255,0.6)',
+                          color: isCurrent || isCompleted ? PALETTE.creme : PALETTE.marinho,
+                        }}
+                        className="py-2 px-2 rounded-full text-[11px] font-medium border border-[#B8B0A7]/30 truncate transition"
+                      >
+                        {idx + 1}. {blk.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
                 <form onSubmit={handleQuizSubmit} className="space-y-6">
-                  <div
-                    style={{ backgroundColor: PALETTE.superficie }}
-                    className="rounded-3xl p-6 sm:p-8 border border-[#B8B0A7]/35 space-y-4"
-                  >
-                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
-                      Seus dados para vínculo
-                    </h2>
-                    <p className="text-xs text-[#17212B]/75">
-                      Nome e e-mail são obrigatórios para associar sua leitura ao seu perfil caso você agende uma sessão.
-                    </p>
-                    <div className="grid sm:grid-cols-2 gap-4">
-                      <input
-                        type="text"
-                        required
-                        placeholder="Seu nome completo *"
-                        value={quizRespondentName}
-                        onChange={(e) => setQuizRespondentName(e.target.value)}
-                        className="px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
-                      />
-                      <input
-                        type="email"
-                        required
-                        placeholder="Seu e-mail *"
-                        value={quizRespondentEmail}
-                        onChange={(e) => setQuizRespondentEmail(e.target.value)}
-                        className="px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
-                      />
+                  <div className="rounded-2xl p-8 sm:p-10 bg-white/90 border border-[#B8B0A7]/30 shadow-sm space-y-6">
+                    <div className="flex items-center justify-between gap-2 border-b border-[#B8B0A7]/30 pb-4">
+                      <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-normal">
+                        {activeQuizBlock.label}
+                      </h2>
+                      <span className="text-xs text-[#17212B]/65">
+                        {Object.keys(answers).length}/{allItems.length} respondidas no total
+                      </span>
                     </div>
-                    {quizFormError && <p className="text-xs font-medium text-[#5A2632]">{quizFormError}</p>}
+
+                    {activeQuizBlock.items.map((item) => (
+                      <div key={item.id} className="space-y-3 pt-2">
+                        <h3 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal leading-8">
+                          {item.id}. &ldquo;{item.text}&rdquo;
+                        </h3>
+                        <div className="space-y-3">
+                          {SCALE_OPTIONS.map((opt) => {
+                            const active = answers[item.id] === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => handleAnswerChange(item.id, opt.value)}
+                                style={{
+                                  backgroundColor: active ? PALETTE.vinho : 'rgba(243, 238, 231, 0.4)',
+                                  color: active ? PALETTE.creme : PALETTE.marinho,
+                                }}
+                                className="w-full text-left px-4 py-4 rounded-xl border border-[#B8B0A7]/30 text-sm font-medium transition flex items-center justify-between"
+                              >
+                                <span>
+                                  <strong>{opt.value}</strong> — {opt.label}
+                                </span>
+                                {active && <span className="text-xs">Selecionado</span>}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+
+                    <div className="pt-4 border-t border-[#B8B0A7]/30 flex flex-wrap items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        disabled={quizBlockIndex === 0}
+                        onClick={() => setQuizBlockIndex((prev) => Math.max(0, prev - 1))}
+                        className="text-xs uppercase tracking-wider font-semibold px-5 py-3 rounded-full border border-[#B8B0A7]/50 disabled:opacity-40"
+                      >
+                        ← Etapa Anterior
+                      </button>
+
+                      {quizBlockIndex < QUIZ_BLOCKS.length - 1 ? (
+                        <button
+                          type="button"
+                          onClick={() => setQuizBlockIndex((prev) => Math.min(QUIZ_BLOCKS.length - 1, prev + 1))}
+                          style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
+                          className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full"
+                        >
+                          Próxima Etapa →
+                        </button>
+                      ) : (
+                        <span className="text-xs font-medium text-[#5A2632]">
+                          Última etapa concluída — preencha seus dados abaixo para ver a devolutiva.
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  {QUIZ_BLOCKS.map((block) => (
-                    <div
-                      key={block.id}
-                      style={{ backgroundColor: PALETTE.superficie }}
-                      className="rounded-3xl p-6 sm:p-8 border border-[#B8B0A7]/35 space-y-5"
-                    >
-                      <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
-                        {block.label}
+                  {quizBlockIndex === QUIZ_BLOCKS.length - 1 && (
+                    <div className="rounded-2xl p-8 bg-white/90 border border-[#B8B0A7]/30 shadow-sm space-y-4">
+                      <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal">
+                        Seus dados para vínculo
                       </h2>
-                      {block.items.map((item) => (
-                        <div key={item.id} className="space-y-2.5 pt-4 border-t border-[#B8B0A7]/35">
-                          <p className="text-sm font-medium">
-                            {item.id}. {item.text}
-                          </p>
-                          <div className="flex flex-wrap gap-2">
-                            {SCALE_OPTIONS.map((opt) => {
-                              const active = answers[item.id] === opt.value;
-                              return (
-                                <button
-                                  key={opt.value}
-                                  type="button"
-                                  onClick={() => handleAnswerChange(item.id, opt.value)}
-                                  style={{
-                                    backgroundColor: active ? PALETTE.vinho : '#F3EEE7',
-                                    color: active ? PALETTE.creme : PALETTE.marinho,
-                                  }}
-                                  className="px-3.5 py-1.5 rounded-full border border-[#B8B0A7]/40 text-xs transition"
-                                >
-                                  {opt.value} — {opt.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ))}
+                      <p className="text-xs text-[#17212B]/75">
+                        Nome e e-mail vinculam esta leitura ao seu histórico caso você agende uma sessão.
+                      </p>
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <input
+                          type="text"
+                          required
+                          placeholder="Seu nome completo *"
+                          value={quizRespondentName}
+                          onChange={(e) => setQuizRespondentName(e.target.value)}
+                          className="px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
+                        />
+                        <input
+                          type="email"
+                          required
+                          placeholder="Seu e-mail *"
+                          value={quizRespondentEmail}
+                          onChange={(e) => setQuizRespondentEmail(e.target.value)}
+                          className="px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
+                        />
+                      </div>
+                      {quizFormError && <p className="text-xs font-medium text-[#5A2632]">{quizFormError}</p>}
 
-                  <button
-                    type="submit"
-                    disabled={isSubmittingQuiz}
-                    style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                    className="text-xs uppercase tracking-wider font-semibold px-7 py-3.5 rounded-full disabled:opacity-60"
-                  >
-                    {isSubmittingQuiz
-                      ? 'Salvando Devolutiva...'
-                      : `Ver Devolutiva Reflexiva (${Object.keys(answers).length}/${allItems.length} respondidas)`}
-                  </button>
+                      <button
+                        type="submit"
+                        disabled={isSubmittingQuiz}
+                        style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
+                        className="text-[12px] tracking-[0.6px] font-semibold px-7 py-4 rounded-full shadow-md disabled:opacity-60"
+                      >
+                        {isSubmittingQuiz ? 'Salvando Devolutiva...' : 'VER DEVOLUTIVA REFLEXIVA →'}
+                      </button>
+                    </div>
+                  )}
                 </form>
 
                 {showQuizResult && (
                   <div
-                    style={{ backgroundColor: PALETTE.superficie, borderColor: PALETTE.vinho }}
-                    className="rounded-3xl p-8 border-2 space-y-5"
+                    style={{ borderColor: PALETTE.vinho }}
+                    className="rounded-2xl p-8 bg-white/95 border-2 shadow-sm space-y-5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-[11px] uppercase tracking-[0.2em] text-[#5A2632] font-semibold">
@@ -1800,7 +1840,7 @@ export default function App() {
                       </div>
                     </div>
 
-                    <h3 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-semibold">
+                    <h3 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-normal">
                       {narrativeInsight.title}
                     </h3>
 
@@ -1811,7 +1851,7 @@ export default function App() {
                       <p>
                         <strong>Pontos de atenção:</strong> {narrativeInsight.attention}
                       </p>
-                      <p className="rounded-2xl p-4 bg-[#F3EEE7]/80 border border-[#B8B0A7]/30">
+                      <p className="rounded-xl p-4 bg-[#F3EEE7]/70 border border-[#B8B0A7]/30">
                         <strong className="text-[#5A2632]">Convite à reflexão:</strong> {narrativeInsight.reflection}
                       </p>
                       <p>
@@ -1828,9 +1868,9 @@ export default function App() {
                       type="button"
                       onClick={() => navigateTo('agendar')}
                       style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                      className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full"
+                      className="text-[12px] tracking-[0.6px] font-semibold px-6 py-3.5 rounded-full"
                     >
-                      Agendar Consulta Online →
+                      AGENDAR CONSULTA ONLINE →
                     </button>
                   </div>
                 )}
@@ -1845,7 +1885,7 @@ export default function App() {
               <p className="text-[11px] uppercase tracking-[0.2em] text-[#5A2632] font-semibold mb-2">
                 Produtos Digitais
               </p>
-              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl sm:text-5xl font-semibold mb-2">
+              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-5xl font-normal leading-none mt-4 mb-2">
                 Cursos e Workbooks
               </h1>
               <p
@@ -1860,8 +1900,7 @@ export default function App() {
               {COURSES.map((course) => (
                 <div
                   key={course.id}
-                  style={{ backgroundColor: PALETTE.superficie }}
-                  className="rounded-3xl p-8 border border-[#B8B0A7]/35 flex flex-col justify-between gap-6"
+                  className="rounded-2xl p-8 bg-white/80 border border-[#B8B0A7]/30 shadow-sm flex flex-col justify-between gap-6"
                 >
                   <div>
                     <span
@@ -1870,7 +1909,7 @@ export default function App() {
                     >
                       {course.tag}
                     </span>
-                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-semibold mb-3">
+                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-normal mb-3">
                       {course.title}
                     </h2>
                     <p className="text-sm leading-relaxed text-[#17212B]/80 mb-6">{course.description}</p>
@@ -1882,16 +1921,16 @@ export default function App() {
                   </div>
 
                   <div className="pt-5 border-t border-[#B8B0A7]/35 flex items-center justify-between gap-4">
-                    <span style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                    <span style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal">
                       {course.price}
                     </span>
                     <button
                       type="button"
                       onClick={() => navigateTo('area-paciente')}
                       style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                      className="text-xs uppercase tracking-wider font-semibold px-5 py-3 rounded-full hover:opacity-90 transition"
+                      className="text-[12px] tracking-[0.6px] font-semibold px-5 py-3 rounded-full hover:opacity-90 transition"
                     >
-                      Comprar e Acessar Agora
+                      COMPRAR E ACESSAR AGORA
                     </button>
                   </div>
                 </div>
@@ -1906,7 +1945,7 @@ export default function App() {
               <p className="text-[11px] uppercase tracking-[0.2em] text-[#5A2632] font-semibold mb-2">
                 Quem Conduz a Prática
               </p>
-              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl sm:text-5xl font-semibold mb-2">
+              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-5xl font-normal leading-none mt-4 mb-2">
                 Sobre o Psicólogo Ronald
               </h1>
               <p
@@ -1917,10 +1956,7 @@ export default function App() {
               </p>
             </div>
 
-            <div
-              style={{ backgroundColor: PALETTE.superficie }}
-              className="rounded-3xl p-8 sm:p-10 border border-[#B8B0A7]/35 space-y-5"
-            >
+            <div className="rounded-2xl p-10 sm:p-12 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-5">
               <p className="text-sm sm:text-base leading-relaxed text-[#17212B]/85">
                 Oi, sou o Rô (Ronald). Psicólogo. Gosto de pensar a Psicologia como um espaço de investigação e
                 conversa — não para encaixar pessoas em explicações prontas, mas para compreender o que acontece em suas
@@ -1933,7 +1969,7 @@ export default function App() {
                 privacidade.
               </p>
 
-              <div className="rounded-2xl p-6 bg-[#F3EEE7]/70 border border-[#B8B0A7]/30 space-y-2">
+              <div className="rounded-xl p-6 bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 space-y-2">
                 <p className="text-[11px] uppercase tracking-wider font-semibold text-[#17212B]">
                   Credenciais e Inscrição Profissional
                 </p>
@@ -1950,9 +1986,9 @@ export default function App() {
                   type="button"
                   onClick={() => navigateTo('agendar')}
                   style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                  className="text-xs uppercase tracking-wider font-semibold px-7 py-3.5 rounded-full hover:opacity-90 transition"
+                  className="text-[12px] tracking-[0.6px] font-semibold px-8 py-4 rounded-full shadow-md hover:opacity-90 transition"
                 >
-                  Agendar Horário na Agenda →
+                  AGENDAR HORÁRIO NA AGENDA →
                 </button>
               </div>
             </div>
@@ -1966,7 +2002,7 @@ export default function App() {
                 <p className="text-[11px] uppercase tracking-[0.2em] text-[#5A2632] font-semibold mb-1">
                   Área do Paciente
                 </p>
-                <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-semibold">
+                <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-normal">
                   {hasPatientView ? `Olá, ${displayPatientName || 'Paciente'}` : 'Acesso do Paciente'}
                 </h1>
                 <p className="text-xs text-[#17212B]/65">Psicólogo Responsável: Ronald (CRP 05/55133)</p>
@@ -1975,7 +2011,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handlePatientSignOut}
-                  className="text-xs uppercase tracking-wider px-4 py-2 rounded-full border border-[#B8B0A7]/50 bg-[#FAF8F5] hover:bg-[#17212B] hover:text-[#F3EEE7] transition"
+                  className="text-xs uppercase tracking-wider px-4 py-2 rounded-full border border-[#B8B0A7]/50 bg-white hover:bg-[#17212B] hover:text-[#F3EEE7] transition"
                 >
                   Sair da Conta
                 </button>
@@ -1986,8 +2022,7 @@ export default function App() {
               <div className="grid md:grid-cols-2 gap-7">
                 <form
                   onSubmit={handlePatientPasswordAuth}
-                  style={{ backgroundColor: PALETTE.superficie }}
-                  className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-4"
+                  className="rounded-2xl p-8 bg-white/85 border border-[#B8B0A7]/30 shadow-sm space-y-4"
                 >
                   <div className="flex items-center gap-2">
                     <button
@@ -1997,12 +2032,12 @@ export default function App() {
                         setPatientAuthStatus('');
                       }}
                       style={{
-                        backgroundColor: patientAuthMode === 'login' ? PALETTE.vinho : '#F3EEE7',
+                        backgroundColor: patientAuthMode === 'login' ? PALETTE.vinho : 'rgba(243,238,231,0.6)',
                         color: patientAuthMode === 'login' ? PALETTE.creme : PALETTE.marinho,
                       }}
-                      className="text-[11px] uppercase tracking-wider font-semibold px-4 py-1.5 rounded-full border border-[#B8B0A7]/40"
+                      className="text-[11px] uppercase tracking-[0.6px] font-semibold px-4 py-2 rounded-full border border-[#B8B0A7]/30"
                     >
-                      Entrar
+                      ENTRAR
                     </button>
                     <button
                       type="button"
@@ -2011,16 +2046,16 @@ export default function App() {
                         setPatientAuthStatus('');
                       }}
                       style={{
-                        backgroundColor: patientAuthMode === 'signup' ? PALETTE.vinho : '#F3EEE7',
+                        backgroundColor: patientAuthMode === 'signup' ? PALETTE.vinho : 'rgba(243,238,231,0.6)',
                         color: patientAuthMode === 'signup' ? PALETTE.creme : PALETTE.marinho,
                       }}
-                      className="text-[11px] uppercase tracking-wider font-semibold px-4 py-1.5 rounded-full border border-[#B8B0A7]/40"
+                      className="text-[11px] uppercase tracking-[0.6px] font-semibold px-4 py-2 rounded-full border border-[#B8B0A7]/30"
                     >
-                      Criar Conta
+                      CRIAR CONTA
                     </button>
                   </div>
 
-                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-semibold">
+                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-normal">
                     {patientAuthMode === 'login' ? 'Entrar com e-mail e senha' : 'Criar conta de paciente'}
                   </h2>
                   <p className="text-xs sm:text-sm text-[#17212B]/80">
@@ -2036,7 +2071,7 @@ export default function App() {
                       placeholder="Seu nome completo"
                       value={patientAuthName}
                       onChange={(e) => setPatientAuthName(e.target.value)}
-                      className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                      className="w-full px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
                     />
                   )}
 
@@ -2046,7 +2081,7 @@ export default function App() {
                     placeholder="Seu e-mail"
                     value={patientAuthEmail}
                     onChange={(e) => setPatientAuthEmail(e.target.value)}
-                    className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                    className="w-full px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
                   />
 
                   <input
@@ -2056,7 +2091,7 @@ export default function App() {
                     placeholder="Sua senha (mínimo 6 caracteres)"
                     value={patientAuthPassword}
                     onChange={(e) => setPatientAuthPassword(e.target.value)}
-                    className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                    className="w-full px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
                   />
 
                   {patientAuthStatus && (
@@ -2067,25 +2102,22 @@ export default function App() {
                     type="submit"
                     disabled={isSubmittingPatientAuth}
                     style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                    className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full disabled:opacity-60"
+                    className="text-[12px] tracking-[0.6px] font-semibold px-6 py-3.5 rounded-full shadow-sm disabled:opacity-60"
                   >
                     {isSubmittingPatientAuth
                       ? 'Processando...'
                       : patientAuthMode === 'login'
-                      ? 'Entrar na Área do Paciente →'
-                      : 'Cadastrar e Acessar →'}
+                      ? 'ENTRAR NA ÁREA DO PACIENTE →'
+                      : 'CADASTRAR E ACESSAR →'}
                   </button>
                 </form>
 
-                <div
-                  style={{ backgroundColor: PALETTE.superficie }}
-                  className="rounded-3xl p-8 border border-[#B8B0A7]/35 flex flex-col justify-between space-y-5"
-                >
+                <div className="rounded-2xl p-8 bg-white/85 border border-[#B8B0A7]/30 shadow-sm flex flex-col justify-between space-y-5">
                   <div className="space-y-3">
                     <p className="text-[11px] uppercase tracking-[0.18em] text-[#5A2632] font-semibold">
                       Primeiro Acesso
                     </p>
-                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-semibold">
+                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-normal">
                       Ainda não tem sessão agendada?
                     </h2>
                     <p className="text-xs sm:text-sm leading-relaxed text-[#17212B]/80">
@@ -2098,16 +2130,16 @@ export default function App() {
                       type="button"
                       onClick={() => navigateTo('agendar')}
                       style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                      className="text-xs uppercase tracking-wider font-semibold px-5 py-3 rounded-full"
+                      className="text-[12px] tracking-[0.6px] font-semibold px-5 py-3 rounded-full"
                     >
-                      Agendar Primeira Consulta →
+                      AGENDAR PRIMEIRA CONSULTA →
                     </button>
                     <button
                       type="button"
                       onClick={() => navigateTo('questionario')}
-                      className="text-xs uppercase tracking-wider font-semibold px-5 py-3 rounded-full border border-[#17212B]/25 bg-[#F3EEE7]"
+                      className="text-[12px] tracking-[0.6px] font-semibold px-5 py-3 rounded-full border border-[#17212B]/25 bg-white"
                     >
-                      Fazer Questionário
+                      FAZER QUESTIONÁRIO
                     </button>
                   </div>
                 </div>
@@ -2117,7 +2149,7 @@ export default function App() {
                 <div className="lg:col-span-7 space-y-7">
                   <div
                     style={{ backgroundColor: PALETTE.marinho, color: PALETTE.creme }}
-                    className="rounded-3xl p-7 space-y-5"
+                    className="rounded-2xl p-7 shadow-xl space-y-5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span style={{ color: PALETTE.rose }} className="text-[11px] uppercase tracking-[0.18em] font-semibold">
@@ -2127,7 +2159,7 @@ export default function App() {
                         {latestAppointment?.status || 'Ativa'}
                       </span>
                     </div>
-                    <p style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-semibold">
+                    <p style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-normal">
                       {latestAppointment?.appointment_date
                         ? `${latestAppointment.appointment_date.split(' ')[0]} `
                         : 'Sessão '}
@@ -2160,9 +2192,9 @@ export default function App() {
                         type="button"
                         onClick={() => setActivePatientCallUrl(latestAppointment.video_room_url)}
                         style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                        className="inline-block text-xs uppercase tracking-wider font-semibold px-5 py-3 rounded-full"
+                        className="inline-block text-[12px] tracking-[0.6px] font-semibold px-5 py-3 rounded-full"
                       >
-                        Entrar na Videochamada da Sessão →
+                        ENTRAR NA VIDEOCHAMADA DA SESSÃO →
                       </button>
                     ) : (
                       <p className="text-xs text-[#F3EEE7]/80">
@@ -2182,11 +2214,8 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div
-                    style={{ backgroundColor: PALETTE.superficie }}
-                    className="rounded-3xl p-7 border border-[#B8B0A7]/35 space-y-4"
-                  >
-                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                  <div className="rounded-2xl p-7 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-4">
+                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal">
                       Histórico de Sessões &amp; Recibos
                     </h2>
                     {sessionHistory.length === 0 ? (
@@ -2197,7 +2226,7 @@ export default function App() {
                       sessionHistory.map((item, idx) => (
                         <div
                           key={idx}
-                          className="rounded-2xl p-4 bg-[#F3EEE7]/60 border border-[#B8B0A7]/25 flex items-center justify-between gap-4"
+                          className="rounded-xl p-4 bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 flex items-center justify-between gap-4"
                         >
                           <div>
                             <p className="text-sm font-semibold">{item.title}</p>
@@ -2211,16 +2240,13 @@ export default function App() {
                 </div>
 
                 <div className="lg:col-span-5 space-y-7">
-                  <div
-                    style={{ backgroundColor: PALETTE.superficie }}
-                    className="rounded-3xl p-7 border border-[#B8B0A7]/35 space-y-4"
-                  >
+                  <div className="rounded-2xl p-7 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-4">
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="text-[11px] uppercase tracking-[0.18em] text-[#5A2632] font-semibold">
                           Chat de Apoio &amp; Contingência
                         </p>
-                        <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                        <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal">
                           Conversa com o Psicólogo
                         </h2>
                       </div>
@@ -2233,7 +2259,7 @@ export default function App() {
                       Canal para avisos de horário, conexão ou imprevistos técnicos (não é canal de urgência).
                     </p>
 
-                    <div className="max-h-64 overflow-y-auto space-y-2.5 p-3 rounded-2xl bg-[#F3EEE7]/55 border border-[#B8B0A7]/25">
+                    <div className="max-h-64 overflow-y-auto space-y-2.5 p-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20">
                       {patientMessages.length === 0 ? (
                         <p className="text-xs text-[#17212B]/65 py-4 text-center">
                           Nenhuma mensagem ainda. Escreva abaixo para falar com o Psicólogo Ronald.
@@ -2269,7 +2295,7 @@ export default function App() {
                         placeholder="Digite uma mensagem..."
                         value={newPatientMessage}
                         onChange={(e) => setNewPatientMessage(e.target.value)}
-                        className="flex-1 px-4 py-2.5 rounded-full border border-[#B8B0A7]/50 bg-[#F3EEE7] text-xs"
+                        className="flex-1 px-4 py-2.5 rounded-full border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-xs"
                       />
                       <button
                         type="submit"
@@ -2283,15 +2309,12 @@ export default function App() {
                     {messageStatus && <p className="text-[11px] font-medium text-[#5A2632]">{messageStatus}</p>}
                   </div>
 
-                  <div
-                    style={{ backgroundColor: PALETTE.superficie }}
-                    className="rounded-3xl p-7 border border-[#B8B0A7]/35 space-y-4"
-                  >
-                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                  <div className="rounded-2xl p-7 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-4">
+                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal">
                       Meus Cursos &amp; Workbooks
                     </h2>
                     {COURSES.map((course, idx) => (
-                      <div key={course.id} className="rounded-2xl p-4 bg-[#F3EEE7]/60 border border-[#B8B0A7]/25 space-y-2">
+                      <div key={course.id} className="rounded-xl p-4 bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 space-y-2">
                         <p className="text-sm font-semibold">{course.title}</p>
                         <div className="h-1.5 rounded-full bg-[#B8B0A7]/35 overflow-hidden">
                           <div
@@ -2331,7 +2354,7 @@ export default function App() {
               <p className="text-[11px] uppercase tracking-[0.2em] text-[#5A2632] font-semibold mb-2">
                 Agendamento 100% Automatizado
               </p>
-              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl sm:text-5xl font-semibold mb-1">
+              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-5xl font-normal leading-none mb-1">
                 Agendar Consulta de Psicoterapia
               </h1>
               <p className="text-xs text-[#17212B]/70">Atendimento com o Psicólogo Ronald • CRP 05/55133</p>
@@ -2357,10 +2380,7 @@ export default function App() {
               ))}
             </div>
 
-            <div
-              style={{ backgroundColor: PALETTE.superficie }}
-              className="rounded-3xl p-8 sm:p-10 border border-[#B8B0A7]/35 space-y-6"
-            >
+            <div className="rounded-2xl p-8 sm:p-12 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-6">
               {bookingStep === 1 && (
                 <>
                   <div>
@@ -2386,10 +2406,10 @@ export default function App() {
                               }
                             }}
                             style={{
-                              backgroundColor: active ? PALETTE.vinho : '#F3EEE7',
+                              backgroundColor: active ? PALETTE.vinho : 'rgba(243, 238, 231, 0.5)',
                               color: active ? PALETTE.creme : PALETTE.marinho,
                             }}
-                            className="p-3.5 rounded-2xl border border-[#B8B0A7]/40 text-xs font-medium text-center transition"
+                            className="p-3.5 rounded-xl border border-[#B8B0A7]/30 text-xs font-medium text-center transition"
                           >
                             {dayObj.label}
                           </button>
@@ -2412,10 +2432,10 @@ export default function App() {
                               setSelectedSlotId(slot.id);
                             }}
                             style={{
-                              backgroundColor: active ? PALETTE.vinho : '#F3EEE7',
+                              backgroundColor: active ? PALETTE.vinho : 'rgba(243, 238, 231, 0.5)',
                               color: active ? PALETTE.creme : PALETTE.marinho,
                             }}
-                            className="py-2.5 rounded-xl border border-[#B8B0A7]/40 text-xs font-medium transition"
+                            className="py-2.5 rounded-xl border border-[#B8B0A7]/30 text-xs font-medium transition"
                           >
                             {slot.time}
                           </button>
@@ -2432,9 +2452,9 @@ export default function App() {
                       type="button"
                       onClick={() => setBookingStep(2)}
                       style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                      className="text-xs uppercase tracking-wider font-semibold px-6 py-3.5 rounded-full"
+                      className="text-[12px] tracking-[0.6px] font-semibold px-6 py-3.5 rounded-full shadow-sm"
                     >
-                      Avançar para Triagem →
+                      AVANÇAR PARA TRIAGEM →
                     </button>
                   </div>
                 </>
@@ -2456,14 +2476,14 @@ export default function App() {
                       placeholder="Seu nome completo"
                       value={patientName}
                       onChange={(e) => setPatientName(e.target.value)}
-                      className="px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                      className="px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
                     />
                     <input
                       type="email"
                       placeholder="Seu e-mail"
                       value={patientEmail}
                       onChange={(e) => setPatientEmail(e.target.value)}
-                      className="px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                      className="px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
                     />
                   </div>
                   <label className="flex items-start gap-2.5 text-xs text-[#17212B]/80">
@@ -2490,9 +2510,9 @@ export default function App() {
                       type="button"
                       onClick={() => setBookingStep(3)}
                       style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                      className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full"
+                      className="text-[12px] tracking-[0.6px] font-semibold px-6 py-3 rounded-full"
                     >
-                      Avançar para Pagamento →
+                      AVANÇAR PARA PAGAMENTO →
                     </button>
                   </div>
                 </div>
@@ -2508,10 +2528,10 @@ export default function App() {
                         type="button"
                         onClick={() => setPaymentMethod(method)}
                         style={{
-                          backgroundColor: paymentMethod === method ? PALETTE.vinho : '#F3EEE7',
+                          backgroundColor: paymentMethod === method ? PALETTE.vinho : 'rgba(243,238,231,0.5)',
                           color: paymentMethod === method ? PALETTE.creme : PALETTE.marinho,
                         }}
-                        className="px-5 py-2.5 rounded-full border border-[#B8B0A7]/40 text-xs font-semibold"
+                        className="px-5 py-2.5 rounded-full border border-[#B8B0A7]/30 text-xs font-semibold"
                       >
                         {method}
                       </button>
@@ -2526,7 +2546,7 @@ export default function App() {
                       placeholder="000.000.000-00"
                       value={patientCpf}
                       onChange={(e) => setPatientCpf(e.target.value)}
-                      className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                      className="w-full px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
                     />
                   </div>
                   <div className="flex justify-between pt-4">
@@ -2542,9 +2562,9 @@ export default function App() {
                       disabled={isSubmittingBooking}
                       onClick={handleFinishBooking}
                       style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                      className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full disabled:opacity-60"
+                      className="text-[12px] tracking-[0.6px] font-semibold px-6 py-3 rounded-full disabled:opacity-60"
                     >
-                      {isSubmittingBooking ? 'Gerando sala e registrando...' : 'Concluir Agendamento →'}
+                      {isSubmittingBooking ? 'Gerando sala e registrando...' : 'CONCLUIR AGENDAMENTO →'}
                     </button>
                   </div>
                 </div>
@@ -2555,7 +2575,7 @@ export default function App() {
                   <p className="text-[11px] uppercase tracking-[0.2em] text-[#5A2632] font-semibold">
                     Agendamento Registrado
                   </p>
-                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-semibold">
+                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-3xl font-normal">
                     Sessão reservada para {selectedDay} às {selectedTime}
                   </h2>
                   <p className="text-sm text-[#17212B]/80">
@@ -2567,9 +2587,9 @@ export default function App() {
                     type="button"
                     onClick={() => navigateTo('area-paciente')}
                     style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                    className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full"
+                    className="text-[12px] tracking-[0.6px] font-semibold px-6 py-3 rounded-full"
                   >
-                    Ir para Área do Paciente e Sala de Vídeo
+                    IR PARA ÁREA DO PACIENTE E SALA DE VÍDEO
                   </button>
                 </div>
               )}
@@ -2581,13 +2601,13 @@ export default function App() {
           <section className="max-w-4xl mx-auto px-6 py-14 space-y-6">
             <div
               style={{ backgroundColor: PALETTE.marinho, color: PALETTE.creme }}
-              className="rounded-3xl p-8 flex flex-wrap items-center justify-between gap-4"
+              className="rounded-2xl p-8 shadow-xl flex flex-wrap items-center justify-between gap-4"
             >
               <div className="space-y-1">
                 <p style={{ color: PALETTE.rose }} className="text-[11px] uppercase tracking-[0.2em] font-semibold">
                   Acesso Reservado ao Profissional
                 </p>
-                <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-semibold">
+                <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-normal">
                   Painel Clínico • Psicólogo Ronald (CRP 05/55133)
                 </h1>
               </div>
@@ -2605,10 +2625,9 @@ export default function App() {
             {!session ? (
               <form
                 onSubmit={handleSignIn}
-                style={{ backgroundColor: PALETTE.superficie }}
-                className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-4 max-w-md"
+                className="rounded-2xl p-8 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-4 max-w-md"
               >
-                <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal">
                   Entrar no Painel Clínico
                 </h2>
                 <p className="text-xs text-[#17212B]/75">
@@ -2620,7 +2639,7 @@ export default function App() {
                   placeholder="Seu e-mail"
                   value={authEmail}
                   onChange={(e) => setAuthEmail(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                  className="w-full px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
                 />
                 <input
                   type="password"
@@ -2628,15 +2647,15 @@ export default function App() {
                   placeholder="Sua senha"
                   value={authPassword}
                   onChange={(e) => setAuthPassword(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                  className="w-full px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
                 />
                 {authError && <p className="text-xs text-[#5A2632] font-medium">{authError}</p>}
                 <button
                   type="submit"
                   style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                  className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full"
+                  className="text-[12px] tracking-[0.6px] font-semibold px-6 py-3 rounded-full"
                 >
-                  Acessar Painel
+                  ACESSAR PAINEL
                 </button>
               </form>
             ) : (
@@ -2652,15 +2671,12 @@ export default function App() {
                   />
                 )}
 
-                <div
-                  style={{ backgroundColor: PALETTE.superficie }}
-                  className="rounded-3xl p-6 sm:p-8 border border-[#B8B0A7]/35 space-y-4"
-                >
+                <div className="rounded-2xl p-6 sm:p-8 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-4">
                   <div className="space-y-1">
                     <p className="text-[11px] uppercase tracking-[0.18em] text-[#5A2632] font-semibold">
                       Gestão de Agenda
                     </p>
-                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal">
                       Liberar Horários para Agendamento &amp; Videochamada
                     </h2>
                   </div>
@@ -2673,7 +2689,7 @@ export default function App() {
                         required
                         value={newSlotDateIso}
                         onChange={(e) => setNewSlotDateIso(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                        className="w-full px-4 py-2.5 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
                       />
                     </div>
                     <div className="space-y-1">
@@ -2683,7 +2699,7 @@ export default function App() {
                         required
                         value={newSlotTime}
                         onChange={(e) => setNewSlotTime(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                        className="w-full px-4 py-2.5 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
                       />
                     </div>
                     <button
@@ -2709,7 +2725,7 @@ export default function App() {
                       {availableSlots.map((slot) => (
                         <div
                           key={slot.id}
-                          className="rounded-2xl p-3.5 bg-[#F3EEE7]/70 border border-[#B8B0A7]/30 flex items-center justify-between gap-2 text-xs"
+                          className="rounded-xl p-3.5 bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 flex items-center justify-between gap-2 text-xs"
                         >
                           <div>
                             <p className="font-semibold">
@@ -2723,7 +2739,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => handleToggleSlotBooked(slot)}
-                              className="px-2.5 py-1 rounded-full border border-[#B8B0A7]/50 bg-[#FAF8F5] hover:bg-[#17212B] hover:text-[#F3EEE7] transition"
+                              className="px-2.5 py-1 rounded-full border border-[#B8B0A7]/50 bg-white hover:bg-[#17212B] hover:text-[#F3EEE7] transition"
                             >
                               {slot.is_booked ? 'Liberar' : 'Bloquear'}
                             </button>
@@ -2741,13 +2757,10 @@ export default function App() {
                   )}
                 </div>
 
-                <div
-                  style={{ backgroundColor: PALETTE.superficie }}
-                  className="rounded-3xl p-6 sm:p-8 border border-[#B8B0A7]/35 space-y-4"
-                >
+                <div className="rounded-2xl p-6 sm:p-8 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                      <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal">
                         Pacientes Cadastrados
                       </h2>
                       <p className="text-xs text-[#17212B]/65">
@@ -2760,7 +2773,7 @@ export default function App() {
                       className={`text-xs px-3.5 py-1.5 rounded-full border ${
                         selectedPatientFilter === 'ALL'
                           ? 'bg-[#5A2632] text-[#F3EEE7] border-[#5A2632]'
-                          : 'bg-[#F3EEE7] text-[#17212B] border-[#B8B0A7]/40'
+                          : 'bg-[#F3EEE7]/50 text-[#17212B] border-[#B8B0A7]/30'
                       }`}
                     >
                       Todos ({groupedPatients.length})
@@ -2786,10 +2799,10 @@ export default function App() {
                               }
                             }}
                             style={{
-                              backgroundColor: active ? PALETTE.vinho : '#F3EEE7',
+                              backgroundColor: active ? PALETTE.vinho : 'rgba(243,238,231,0.5)',
                               color: active ? PALETTE.creme : PALETTE.marinho,
                             }}
-                            className="text-left p-4 rounded-2xl border border-[#B8B0A7]/40 transition space-y-1"
+                            className="text-left p-4 rounded-xl border border-[#B8B0A7]/30 transition space-y-1"
                           >
                             <p className="text-sm font-semibold">{p.name}</p>
                             <p className="text-[11px] opacity-75">{p.label}</p>
@@ -2804,13 +2817,10 @@ export default function App() {
                   )}
                 </div>
 
-                <div
-                  style={{ backgroundColor: PALETTE.superficie }}
-                  className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-4"
-                >
+                <div className="rounded-2xl p-8 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                      <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal">
                         Chat de Contingência &amp; Contato
                       </h2>
                       <p className="text-xs text-[#17212B]/65">
@@ -2824,7 +2834,7 @@ export default function App() {
                     </span>
                   </div>
 
-                  <div className="space-y-2.5 max-h-72 overflow-y-auto p-3.5 rounded-2xl bg-[#F3EEE7]/55 border border-[#B8B0A7]/25">
+                  <div className="space-y-2.5 max-h-72 overflow-y-auto p-3.5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20">
                     {filteredMessages.length === 0 ? (
                       <p className="text-xs text-[#17212B]/65 py-4 text-center">
                         Nenhuma mensagem para este filtro.
@@ -2876,7 +2886,7 @@ export default function App() {
                             setSelectedPatientFilter(nextKey);
                             setPatientRef(nextKey);
                           }}
-                          className="w-full px-4 py-2.5 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-xs font-medium"
+                          className="w-full px-4 py-2.5 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-xs font-medium"
                         >
                           {selectablePatientsForClinician.map((p) => (
                             <option key={p.key} value={p.key}>
@@ -2898,7 +2908,7 @@ export default function App() {
                         }
                         value={clinicianReplyText}
                         onChange={(e) => setClinicianReplyText(e.target.value)}
-                        className="flex-1 px-4 py-2.5 rounded-full border border-[#B8B0A7]/50 bg-[#F3EEE7] text-xs"
+                        className="flex-1 px-4 py-2.5 rounded-full border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-xs"
                       />
                       <button
                         type="submit"
@@ -2914,10 +2924,9 @@ export default function App() {
 
                 <form
                   onSubmit={handleSaveNote}
-                  style={{ backgroundColor: PALETTE.superficie }}
-                  className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-4"
+                  className="rounded-2xl p-8 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-4"
                 >
-                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal">
                     Nova Anotação Clínica
                   </h2>
 
@@ -2935,7 +2944,7 @@ export default function App() {
                             : normalizeEmail(patientRef) || 'Registro Geral'
                         }
                         onChange={(e) => setPatientRef(e.target.value)}
-                        className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                        className="w-full px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
                       >
                         <option value="Registro Geral">Registro Geral</option>
                         {selectablePatientsForClinician.map((p) => (
@@ -2951,7 +2960,7 @@ export default function App() {
                       placeholder="Referência do registro (opcional)"
                       value={patientRef}
                       onChange={(e) => setPatientRef(e.target.value)}
-                      className="w-full px-4 py-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                      className="w-full px-4 py-3 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
                     />
                   )}
 
@@ -2960,24 +2969,21 @@ export default function App() {
                     placeholder="Escreva a observação ou evolução clínica..."
                     value={clinicalNote}
                     onChange={(e) => setClinicalNote(e.target.value)}
-                    className="w-full p-4 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-sm"
+                    className="w-full p-4 rounded-xl border border-[#B8B0A7]/40 bg-[#F3EEE7]/50 text-sm"
                   />
                   <button
                     type="submit"
                     disabled={isSavingNote}
                     style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                    className="text-xs uppercase tracking-wider font-semibold px-6 py-3 rounded-full disabled:opacity-60"
+                    className="text-[12px] tracking-[0.6px] font-semibold px-6 py-3 rounded-full disabled:opacity-60"
                   >
-                    {isSavingNote ? 'Salvando...' : 'Salvar no Supabase'}
+                    {isSavingNote ? 'Salvando...' : 'SALVAR NO SUPABASE'}
                   </button>
                   {noteStatus && <p className="text-sm font-medium text-[#5A2632]">{noteStatus}</p>}
                 </form>
 
-                <div
-                  style={{ backgroundColor: PALETTE.superficie }}
-                  className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-3"
-                >
-                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                <div className="rounded-2xl p-8 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-3">
+                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal">
                     Registros Salvos ({filteredNotes.length})
                   </h2>
                   {filteredNotes.length === 0 ? (
@@ -2986,7 +2992,7 @@ export default function App() {
                     filteredNotes.map((n) => {
                       const matchedPatient = groupedPatients.find((p) => p.key === normalizeEmail(n.patient_reference));
                       return (
-                        <div key={n.id} className="rounded-2xl p-4 bg-[#F3EEE7]/70 border border-[#B8B0A7]/30 space-y-1">
+                        <div key={n.id} className="rounded-xl p-4 bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 space-y-1">
                           <p className="text-xs font-semibold text-[#5A2632]">
                             {matchedPatient ? `${matchedPatient.name} • ${matchedPatient.label}` : n.patient_reference || 'Registro Geral'}
                           </p>
@@ -2997,11 +3003,8 @@ export default function App() {
                   )}
                 </div>
 
-                <div
-                  style={{ backgroundColor: PALETTE.superficie }}
-                  className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-3"
-                >
-                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                <div className="rounded-2xl p-8 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-3">
+                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-normal">
                     Pré-Agendamentos Recebidos ({filteredAppointments.length})
                   </h2>
                   {filteredAppointments.length === 0 ? (
@@ -3010,7 +3013,7 @@ export default function App() {
                     filteredAppointments.map((a) => (
                       <div
                         key={a.id}
-                        className="rounded-2xl p-4 bg-[#F3EEE7]/70 border border-[#B8B0A7]/30 text-xs flex flex-wrap items-center justify-between gap-3"
+                        className="rounded-xl p-4 bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 text-xs flex flex-wrap items-center justify-between gap-3"
                       >
                         <div className="space-y-1">
                           <p className="font-semibold text-sm">
@@ -3050,11 +3053,8 @@ export default function App() {
 
         {section === 'privacidade' && (
           <section className="max-w-4xl mx-auto px-6 py-14">
-            <div
-              style={{ backgroundColor: PALETTE.superficie }}
-              className="rounded-3xl p-8 sm:p-10 border border-[#B8B0A7]/35 space-y-4"
-            >
-              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-semibold">
+            <div className="rounded-2xl p-10 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-4">
+              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-normal">
                 Política de Privacidade (LGPD)
               </h1>
               <p className="text-sm leading-relaxed text-[#17212B]/85">
@@ -3067,11 +3067,8 @@ export default function App() {
 
         {section === 'termos' && (
           <section className="max-w-4xl mx-auto px-6 py-14">
-            <div
-              style={{ backgroundColor: PALETTE.superficie }}
-              className="rounded-3xl p-8 sm:p-10 border border-[#B8B0A7]/35 space-y-4"
-            >
-              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-semibold">
+            <div className="rounded-2xl p-10 bg-white/80 border border-[#B8B0A7]/30 shadow-sm space-y-4">
+              <h1 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-4xl font-normal">
                 Termos do Contrato Terapêutico
               </h1>
               <p className="text-sm leading-relaxed text-[#17212B]/85">
