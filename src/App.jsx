@@ -173,6 +173,13 @@ function formatDateInputToLabel(isoDate) {
   return `${dd}/${mm}/${year} (${weekdays[dateObj.getDay()]})`;
 }
 
+function formatMessageTime(isoString) {
+  if (!isoString) return '';
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
 function readStoredAppointment() {
   if (typeof window === 'undefined') return null;
   try {
@@ -544,14 +551,31 @@ export default function App() {
   const activePatientEmail = useMemo(() => {
     const fromAppt = normalizeEmail(latestAppointment?.patient_email);
     if (fromAppt && fromAppt !== 'não informado') return fromAppt;
+    const fromPatientInput = normalizeEmail(patientEmail);
+    if (fromPatientInput) return fromPatientInput;
     return normalizeEmail(session?.user?.email);
-  }, [latestAppointment, session]);
+  }, [latestAppointment, patientEmail, session]);
+
+  const displayPatientName = useMemo(() => {
+    if (latestAppointment?.patient_name && latestAppointment.patient_name !== 'Paciente') {
+      return latestAppointment.patient_name;
+    }
+    if (patientName.trim()) return patientName.trim();
+    if (quizRespondentName.trim()) return quizRespondentName.trim();
+    if (session?.user?.email) return session.user.email.split('@')[0];
+    return '';
+  }, [latestAppointment, patientName, quizRespondentName, session]);
 
   async function loadMessagesForEmail(targetEmail) {
     if (!supabase) return;
-    let query = supabase.from('patient_messages').select('*').order('created_at', { ascending: true }).limit(60);
-    if (targetEmail) {
-      query = query.eq('patient_email', targetEmail);
+    const cleanTarget = normalizeEmail(targetEmail);
+    let query = supabase
+      .from('patient_messages')
+      .select('*')
+      .order('created_at', { ascending: true })
+      .limit(120);
+    if (cleanTarget) {
+      query = query.eq('patient_email', cleanTarget);
     }
     const { data, error } = await query;
     if (!error && Array.isArray(data)) {
@@ -560,28 +584,65 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (section === 'area-paciente' && activePatientEmail) {
+    if (section === 'area-paciente') {
       loadMessagesForEmail(activePatientEmail);
     }
   }, [section, activePatientEmail]);
 
-  // Sincroniza consultas do paciente autenticado por e-mail
+  // Atualização em tempo real / periódica para o chat funcionar como conversa ao vivo
+  useEffect(() => {
+    if (!supabase) return;
+    if (section !== 'area-paciente' && !(section === 'painel-clinico' && session)) return;
+
+    const refreshLiveMessages = () => {
+      if (section === 'area-paciente') {
+        loadMessagesForEmail(activePatientEmail);
+      } else if (section === 'painel-clinico' && session) {
+        supabase
+          .from('patient_messages')
+          .select('*')
+          .order('created_at', { ascending: true })
+          .limit(150)
+          .then(({ data }) => {
+            if (Array.isArray(data)) setPatientMessages(data);
+          });
+      }
+    };
+
+    const channel = supabase
+      .channel(`oiro-chat-${section}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'patient_messages' },
+        refreshLiveMessages
+      )
+      .subscribe();
+
+    const intervalId = window.setInterval(refreshLiveMessages, 4000);
+
+    return () => {
+      window.clearInterval(intervalId);
+      supabase.removeChannel(channel);
+    };
+  }, [section, session, activePatientEmail]);
+
+  // Sincroniza consultas do paciente autenticado ou conhecido por e-mail
   useEffect(() => {
     async function syncPatientRecords() {
-      const userEmail = normalizeEmail(session?.user?.email);
-      if (!supabase || !userEmail) return;
+      const targetEmail = activePatientEmail;
+      if (!supabase || !targetEmail) return;
       const { data } = await supabase
         .from('appointments')
         .select('*')
-        .eq('patient_email', userEmail)
+        .eq('patient_email', targetEmail)
         .order('created_at', { ascending: false })
         .limit(10);
 
       if (data && data.length > 0) {
         const latest = data[0];
         const hydratedLatest = {
-          patient_name: latest.patient_name || userEmail.split('@')[0],
-          patient_email: latest.patient_email,
+          patient_name: latest.patient_name || targetEmail.split('@')[0],
+          patient_email: normalizeEmail(latest.patient_email),
           appointment_date: latest.appointment_date,
           appointment_time: latest.appointment_time,
           modality: 'Psicoterapia Individual Online',
@@ -590,6 +651,8 @@ export default function App() {
           status: 'Agendada',
         };
         setLatestAppointment(hydratedLatest);
+        setPatientName((prev) => prev.trim() || latest.patient_name || '');
+        setPatientEmail((prev) => prev.trim() || normalizeEmail(latest.patient_email));
         setSessionHistory(
           data.map((item) => ({
             title: `Sessão Agendada (${(item.appointment_date || '').split(' ')[0]} às ${item.appointment_time}) • ${item.patient_name}`,
@@ -599,14 +662,14 @@ export default function App() {
       }
     }
     syncPatientRecords();
-  }, [session]);
+  }, [activePatientEmail]);
 
   async function loadClinicalData() {
     if (!supabase || !session) return;
     const [{ data: notes }, { data: appts }, { data: msgs }] = await Promise.all([
-      supabase.from('clinical_notes').select('*').order('created_at', { ascending: false }).limit(50),
-      supabase.from('appointments').select('*').order('created_at', { ascending: false }).limit(50),
-      supabase.from('patient_messages').select('*').order('created_at', { ascending: true }).limit(100),
+      supabase.from('clinical_notes').select('*').order('created_at', { ascending: false }).limit(80),
+      supabase.from('appointments').select('*').order('created_at', { ascending: false }).limit(80),
+      supabase.from('patient_messages').select('*').order('created_at', { ascending: true }).limit(150),
     ]);
     if (notes) setSavedNotes(notes);
     if (appts) setSavedAppointments(appts);
@@ -622,12 +685,24 @@ export default function App() {
 
   function navigateTo(nextSection) {
     if (nextSection === 'agendar') {
-      if (!patientName.trim() && quizRespondentName.trim()) {
-        setPatientName(quizRespondentName.trim());
+      const knownName =
+        latestAppointment?.patient_name ||
+        quizRespondentName.trim() ||
+        (session?.user?.email ? session.user.email.split('@')[0] : '');
+      const knownEmail =
+        normalizeEmail(latestAppointment?.patient_email) ||
+        normalizeEmail(quizRespondentEmail) ||
+        normalizeEmail(session?.user?.email);
+
+      if (!patientName.trim() && knownName && knownName !== 'Paciente') {
+        setPatientName(knownName);
       }
-      if (!patientEmail.trim() && quizRespondentEmail.trim()) {
-        setPatientEmail(quizRespondentEmail.trim());
+      if (!patientEmail.trim() && knownEmail && knownEmail !== 'não informado') {
+        setPatientEmail(knownEmail);
       }
+      setBookingFinished(false);
+      setBookingSaveMsg('');
+      setBookingStep(1);
       loadAvailableSlots();
     }
     setSection(nextSection);
@@ -658,7 +733,7 @@ export default function App() {
         setMessageStatus('Não foi possível enviar a mensagem agora. Confira se a tabela patient_messages foi criada.');
       } else {
         setNewPatientMessage('');
-        setMessageStatus('Recado enviado ao Psicólogo Ronald.');
+        setMessageStatus('Mensagem enviada.');
         await loadMessagesForEmail(cleanEmail);
       }
     } finally {
@@ -671,9 +746,10 @@ export default function App() {
     if (isSendingClinicianReply || !clinicianReplyText.trim()) return;
     const targetEmail =
       selectedPatientFilter !== 'ALL' && selectedPatientFilter !== 'sem-email'
-        ? selectedPatientFilter
+        ? normalizeEmail(selectedPatientFilter)
         : normalizeEmail(clinicianReplyTargetEmail);
     if (!targetEmail) return;
+
     setIsSendingClinicianReply(true);
     try {
       const targetPatient = groupedPatients.find((p) => p.key === targetEmail);
@@ -794,6 +870,8 @@ export default function App() {
     setLatestAppointment(null);
     setSessionHistory([]);
     setPatientMessages([]);
+    setPatientName('');
+    setPatientEmail('');
     setPatientLoginStatus('');
     if (supabase && session) {
       await supabase.auth.signOut();
@@ -875,8 +953,8 @@ export default function App() {
     if (isSubmittingBooking) return;
     setIsSubmittingBooking(true);
 
-    const cleanName = patientName.trim() || 'Paciente';
-    const cleanEmail = normalizeEmail(patientEmail) || 'não informado';
+    const cleanName = (patientName.trim() || displayPatientName || 'Paciente').trim();
+    const cleanEmail = normalizeEmail(patientEmail || activePatientEmail) || 'não informado';
     const cleanCpf = patientCpf.trim();
 
     let createdRoomUrl = '';
@@ -1027,52 +1105,53 @@ export default function App() {
     }
   }
 
+  // Agrupa pacientes normalizando o e-mail (minúsculo e sem espaços extras)
   const groupedPatients = useMemo(() => {
     const map = new Map();
 
-    for (const appt of savedAppointments) {
-      const key = normalizeEmail(appt.patient_email) || 'sem-email';
+    const ensureEntry = (rawEmail, fallbackName) => {
+      const key = normalizeEmail(rawEmail) || 'sem-email';
       if (!map.has(key)) {
         map.set(key, {
           key,
           label: key === 'sem-email' ? 'Sem e-mail informado' : key,
-          name: appt.patient_name || 'Paciente',
+          name: fallbackName || 'Paciente',
           appointments: [],
           notes: [],
           messages: [],
         });
+      } else if (fallbackName && fallbackName !== 'Paciente' && map.get(key).name === 'Paciente') {
+        map.get(key).name = fallbackName;
       }
-      map.get(key).appointments.push(appt);
+      return map.get(key);
+    };
+
+    for (const appt of savedAppointments) {
+      ensureEntry(appt.patient_email, appt.patient_name).appointments.push(appt);
     }
 
     for (const note of savedNotes) {
-      const key = normalizeEmail(note.patient_reference) || 'sem-email';
-      if (!map.has(key)) {
-        map.set(key, {
-          key,
-          label: key === 'sem-email' ? 'Registro Geral / Sem e-mail' : key,
-          name: note.patient_reference || 'Registro Geral',
-          appointments: [],
-          notes: [],
-          messages: [],
-        });
+      const cleanRef = normalizeEmail(note.patient_reference);
+      if (cleanRef && cleanRef.includes('@')) {
+        ensureEntry(cleanRef, cleanRef).notes.push(note);
+      } else {
+        const key = cleanRef || 'registro-geral';
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            label: note.patient_reference || 'Registro Geral',
+            name: note.patient_reference || 'Registro Geral',
+            appointments: [],
+            notes: [],
+            messages: [],
+          });
+        }
+        map.get(key).notes.push(note);
       }
-      map.get(key).notes.push(note);
     }
 
     for (const msg of patientMessages) {
-      const key = normalizeEmail(msg.patient_email) || 'sem-email';
-      if (!map.has(key)) {
-        map.set(key, {
-          key,
-          label: key === 'sem-email' ? 'Sem e-mail informado' : key,
-          name: msg.patient_name || 'Paciente',
-          appointments: [],
-          notes: [],
-          messages: [],
-        });
-      }
-      map.get(key).messages.push(msg);
+      ensureEntry(msg.patient_email, msg.patient_name).messages.push(msg);
     }
 
     return Array.from(map.values());
@@ -1087,9 +1166,11 @@ export default function App() {
 
   const filteredNotes = useMemo(() => {
     if (selectedPatientFilter === 'ALL') return savedNotes;
-    return savedNotes.filter(
-      (n) => (normalizeEmail(n.patient_reference) || 'sem-email') === selectedPatientFilter
-    );
+    return savedNotes.filter((n) => {
+      const cleanRef = normalizeEmail(n.patient_reference);
+      if (cleanRef && cleanRef.includes('@')) return cleanRef === selectedPatientFilter;
+      return (cleanRef || 'registro-geral') === selectedPatientFilter;
+    });
   }, [savedNotes, selectedPatientFilter]);
 
   const filteredMessages = useMemo(() => {
@@ -1100,8 +1181,6 @@ export default function App() {
   }, [patientMessages, selectedPatientFilter]);
 
   const hasPatientView = Boolean(latestAppointment || session?.user?.email);
-  const displayPatientName =
-    latestAppointment?.patient_name || (session?.user?.email ? session.user.email.split('@')[0] : '');
 
   return (
     <div
@@ -1964,9 +2043,19 @@ export default function App() {
                     ) : (
                       <p className="text-xs text-[#F3EEE7]/80">
                         Sala do Daily.co ainda não gerada para este agendamento. Caso precise de apoio imediato para
-                        acessar, envie um recado no canal ao lado.
+                        acessar, envie uma mensagem no chat ao lado.
                       </p>
                     )}
+
+                    <div className="pt-2">
+                      <button
+                        type="button"
+                        onClick={() => navigateTo('agendar')}
+                        className="text-[11px] uppercase tracking-wider px-4 py-2 rounded-full border border-[#F3EEE7]/30 hover:bg-[#F3EEE7]/10 transition"
+                      >
+                        + Agendar Nova Sessão
+                      </button>
+                    </div>
                   </div>
 
                   <div
@@ -2002,24 +2091,28 @@ export default function App() {
                     style={{ backgroundColor: PALETTE.superficie }}
                     className="rounded-3xl p-7 border border-[#B8B0A7]/35 space-y-4"
                   >
-                    <div>
-                      <p className="text-[11px] uppercase tracking-[0.18em] text-[#5A2632] font-semibold">
-                        Contato Rápido &amp; Contingência
-                      </p>
-                      <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
-                        Recados ao Psicólogo
-                      </h2>
-                      <p className="text-[11px] text-[#17212B]/70 mt-1">
-                        Use este espaço para avisos de horário, conexão ou imprevistos técnicos (não é canal de
-                        urgência).
-                      </p>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.18em] text-[#5A2632] font-semibold">
+                          Chat de Apoio &amp; Contingência
+                        </p>
+                        <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                          Conversa com o Psicólogo
+                        </h2>
+                      </div>
+                      <span className="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#F3EEE7] border border-[#B8B0A7]/40 text-[#17212B]/70">
+                        Ao vivo
+                      </span>
                     </div>
 
-                    <div className="max-h-52 overflow-y-auto space-y-2.5 pr-1">
+                    <p className="text-[11px] text-[#17212B]/70">
+                      Canal para avisos de horário, conexão ou imprevistos técnicos (não é canal de urgência).
+                    </p>
+
+                    <div className="max-h-64 overflow-y-auto space-y-2.5 p-3 rounded-2xl bg-[#F3EEE7]/55 border border-[#B8B0A7]/25">
                       {patientMessages.length === 0 ? (
-                        <p className="text-xs text-[#17212B]/65 bg-[#F3EEE7]/60 p-3 rounded-2xl">
-                          Nenhuma mensagem trocada ainda. Se precisar avisar sobre o acesso à sala ou horário, escreva
-                          abaixo.
+                        <p className="text-xs text-[#17212B]/65 py-4 text-center">
+                          Nenhuma mensagem ainda. Escreva abaixo para falar com o Psicólogo Ronald.
                         </p>
                       ) : (
                         patientMessages.map((msg) => {
@@ -2027,15 +2120,18 @@ export default function App() {
                           return (
                             <div
                               key={msg.id}
-                              className={`rounded-2xl p-3 text-xs space-y-1 ${
+                              className={`flex flex-col max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs space-y-1 ${
                                 isClinician
-                                  ? 'bg-[#17212B] text-[#F3EEE7]'
-                                  : 'bg-[#F3EEE7] text-[#17212B] border border-[#B8B0A7]/30'
+                                  ? 'mr-auto bg-[#17212B] text-[#F3EEE7]'
+                                  : 'ml-auto bg-[#5A2632] text-[#F3EEE7]'
                               }`}
                             >
-                              <p className="font-semibold opacity-80">
-                                {isClinician ? 'Psicólogo Ronald' : msg.patient_name || 'Você'}
-                              </p>
+                              <div className="flex items-center justify-between gap-3 text-[10px] opacity-80">
+                                <span className="font-semibold">
+                                  {isClinician ? 'Psicólogo Ronald' : msg.patient_name || 'Você'}
+                                </span>
+                                <span>{formatMessageTime(msg.created_at)}</span>
+                              </div>
                               <p className="leading-relaxed">{msg.content}</p>
                             </div>
                           );
@@ -2043,24 +2139,24 @@ export default function App() {
                       )}
                     </div>
 
-                    <form onSubmit={handleSendPatientMessage} className="space-y-2.5">
-                      <textarea
-                        rows={2}
-                        placeholder="Escreva seu aviso técnico ou recado de horário..."
+                    <form onSubmit={handleSendPatientMessage} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        placeholder="Digite uma mensagem..."
                         value={newPatientMessage}
                         onChange={(e) => setNewPatientMessage(e.target.value)}
-                        className="w-full p-3 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-xs"
+                        className="flex-1 px-4 py-2.5 rounded-full border border-[#B8B0A7]/50 bg-[#F3EEE7] text-xs"
                       />
-                      {messageStatus && <p className="text-[11px] font-medium text-[#5A2632]">{messageStatus}</p>}
                       <button
                         type="submit"
                         disabled={isSendingMessage}
                         style={{ backgroundColor: PALETTE.vinho, color: PALETTE.creme }}
-                        className="w-full text-xs uppercase tracking-wider font-semibold py-2.5 rounded-full disabled:opacity-60"
+                        className="text-xs uppercase tracking-wider font-semibold px-4 py-2.5 rounded-full disabled:opacity-60"
                       >
-                        {isSendingMessage ? 'Enviando...' : 'Enviar Recado →'}
+                        {isSendingMessage ? '...' : 'Enviar'}
                       </button>
                     </form>
+                    {messageStatus && <p className="text-[11px] font-medium text-[#5A2632]">{messageStatus}</p>}
                   </div>
 
                   <div
@@ -2222,7 +2318,14 @@ export default function App() {
 
               {bookingStep === 2 && (
                 <div className="space-y-4">
-                  <p className="text-sm font-semibold">Dados iniciais e concordância contratual</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold">Dados iniciais e concordância contratual</p>
+                    {displayPatientName && activePatientEmail && (
+                      <span className="text-[11px] px-3 py-1 rounded-full bg-[#F3EEE7] text-[#5A2632] font-medium">
+                        Dados preenchidos do seu perfil ativo
+                      </span>
+                    )}
+                  </div>
                   <div className="grid sm:grid-cols-2 gap-4">
                     <input
                       type="text"
@@ -2519,9 +2622,14 @@ export default function App() {
                   className="rounded-3xl p-6 sm:p-8 border border-[#B8B0A7]/35 space-y-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
-                      Centralização por Paciente (E-mail)
-                    </h2>
+                    <div>
+                      <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                        Centralização por Paciente (E-mail)
+                      </h2>
+                      <p className="text-xs text-[#17212B]/65">
+                        Clique em um paciente para abrir a conversa e filtrar seus registros.
+                      </p>
+                    </div>
                     <button
                       type="button"
                       onClick={() => setSelectedPatientFilter('ALL')}
@@ -2545,7 +2653,13 @@ export default function App() {
                           <button
                             key={p.key}
                             type="button"
-                            onClick={() => setSelectedPatientFilter(active ? 'ALL' : p.key)}
+                            onClick={() => {
+                              const nextFilter = active ? 'ALL' : p.key;
+                              setSelectedPatientFilter(nextFilter);
+                              if (!active && p.key.includes('@')) {
+                                setClinicianReplyTargetEmail(p.key);
+                              }
+                            }}
                             style={{
                               backgroundColor: active ? PALETTE.vinho : '#F3EEE7',
                               color: active ? PALETTE.creme : PALETTE.marinho,
@@ -2556,7 +2670,7 @@ export default function App() {
                             <p className="text-xs opacity-80">{p.label}</p>
                             <p className="text-[11px] opacity-80">
                               {p.appointments.length} agendamento(s) • {p.notes.length} anotação(ões) •{' '}
-                              {p.messages.length} recado(s)
+                              {p.messages.length} msg(s)
                             </p>
                           </button>
                         );
@@ -2569,37 +2683,55 @@ export default function App() {
                   style={{ backgroundColor: PALETTE.superficie }}
                   className="rounded-3xl p-8 border border-[#B8B0A7]/35 space-y-4"
                 >
-                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
-                    Recados de Contingência &amp; Contato ({filteredMessages.length})
-                  </h2>
-                  {filteredMessages.length === 0 ? (
-                    <p className="text-xs text-[#17212B]/70">Nenhum recado recebido para o filtro atual.</p>
-                  ) : (
-                    <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
-                      {filteredMessages.map((msg) => {
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl font-semibold">
+                        Chat de Contingência &amp; Contato
+                      </h2>
+                      <p className="text-xs text-[#17212B]/65">
+                        {selectedPatientFilter !== 'ALL'
+                          ? `Conversa filtrada: ${selectedPatientFilter}`
+                          : 'Selecione um paciente acima ou informe o e-mail para responder.'}
+                      </p>
+                    </div>
+                    <span className="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#F3EEE7] border border-[#B8B0A7]/40 text-[#17212B]/70">
+                      Ao vivo
+                    </span>
+                  </div>
+
+                  <div className="space-y-2.5 max-h-72 overflow-y-auto p-3.5 rounded-2xl bg-[#F3EEE7]/55 border border-[#B8B0A7]/25">
+                    {filteredMessages.length === 0 ? (
+                      <p className="text-xs text-[#17212B]/65 py-4 text-center">
+                        Nenhuma mensagem para este filtro.
+                      </p>
+                    ) : (
+                      filteredMessages.map((msg) => {
                         const isClinician = msg.sender_role === 'psychologist';
                         return (
                           <div
                             key={msg.id}
-                            className={`rounded-2xl p-3.5 text-xs space-y-1 ${
+                            className={`flex flex-col max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs space-y-1 ${
                               isClinician
-                                ? 'bg-[#17212B] text-[#F3EEE7]'
-                                : 'bg-[#F3EEE7]/80 text-[#17212B] border border-[#B8B0A7]/30'
+                                ? 'ml-auto bg-[#5A2632] text-[#F3EEE7]'
+                                : 'mr-auto bg-[#17212B] text-[#F3EEE7]'
                             }`}
                           >
-                            <p className="font-semibold">
-                              {isClinician
-                                ? `Você → ${msg.patient_name} (${msg.patient_email})`
-                                : `${msg.patient_name} (${msg.patient_email})`}
-                            </p>
+                            <div className="flex items-center justify-between gap-3 text-[10px] opacity-85">
+                              <span className="font-semibold">
+                                {isClinician
+                                  ? `Você → ${msg.patient_email}`
+                                  : `${msg.patient_name} (${msg.patient_email})`}
+                              </span>
+                              <span>{formatMessageTime(msg.created_at)}</span>
+                            </div>
                             <p className="leading-relaxed">{msg.content}</p>
                           </div>
                         );
-                      })}
-                    </div>
-                  )}
+                      })
+                    )}
+                  </div>
 
-                  <form onSubmit={handleSendClinicianReply} className="space-y-3 pt-2 border-t border-[#B8B0A7]/30">
+                  <form onSubmit={handleSendClinicianReply} className="space-y-3 pt-1">
                     {selectedPatientFilter === 'ALL' && (
                       <input
                         type="email"
@@ -2610,14 +2742,14 @@ export default function App() {
                         className="w-full px-4 py-2.5 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-xs"
                       />
                     )}
-                    <div className="flex flex-col sm:flex-row gap-2.5">
+                    <div className="flex items-center gap-2.5">
                       <input
                         type="text"
                         required
-                        placeholder="Responder recado ao paciente..."
+                        placeholder="Escreva sua resposta..."
                         value={clinicianReplyText}
                         onChange={(e) => setClinicianReplyText(e.target.value)}
-                        className="flex-1 px-4 py-2.5 rounded-2xl border border-[#B8B0A7]/50 bg-[#F3EEE7] text-xs"
+                        className="flex-1 px-4 py-2.5 rounded-full border border-[#B8B0A7]/50 bg-[#F3EEE7] text-xs"
                       />
                       <button
                         type="submit"
