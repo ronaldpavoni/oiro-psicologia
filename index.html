@@ -4,12 +4,67 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Oiro Psicologia | Psicólogo Ronald (CRP 05/55133)</title>
+
+    <!-- Favicon Oiro Psicologia (SVG inline na paleta da marca) -->
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235A2632'/%3E%3Ctext x='32' y='44' font-family='Georgia, serif' font-size='38' font-weight='600' fill='%23F3EEE7' text-anchor='middle'%3Eo%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- Google Fonts: Cormorant Garamond & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+
+    <!-- Tailwind CSS CDN + Configuração de Fontes e Cores Oiro -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+              sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            },
+            colors: {
+              oiro: {
+                creme: '#F3EEE7',
+                marinho: '#17212B',
+                vinho: '#5A2632',
+                vinhoHover: '#461d27',
+                rosa: '#C49A9A',
+                cinza: '#B8B0A7',
+              },
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        background-color: #F3EEE7;
+        color: #17212B;
+        font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+        margin: 0;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .animate-fadeIn {
+        animation: fadeIn 0.25s ease-out forwards;
+      }
+    </style>
   </head>
   <body class="bg-[#F3EEE7] text-[#17212B] antialiased">
     <div id="root"></div>
