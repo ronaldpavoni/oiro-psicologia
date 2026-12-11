@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Briefcase,
   Calendar,
+  CheckCircle2,
   ChevronRight,
-  CircleAlert,
-  CircleCheck,
   Clock,
   Compass,
   CreditCard,
@@ -519,7 +519,7 @@ export default function App() {
 
         <div className="max-w-6xl mx-auto p-4 rounded-xl bg-[#5A2632]/40 border border-[#C49A9A]/20 text-xs text-[#F3EEE7]/90 mb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center space-x-3">
-            <CircleAlert className="w-5 h-5 text-[#C49A9A] flex-shrink-0" />
+            <AlertCircle className="w-5 h-5 text-[#C49A9A] flex-shrink-0" />
             <p>
               <strong>Atenção:</strong> Este site e o questionário não realizam atendimento de urgência ou emergência. Em caso de crise aguda ou risco de vida, ligue imediatamente para o{" "}
               <strong>CVV (188)</strong> ou procure o pronto-socorro mais próximo.
@@ -1064,7 +1064,7 @@ function ResultScreen({ results, onRestart, setActiveTab }) {
     <div className="space-y-8 animate-fadeIn">
       <div className="bg-white/90 backdrop-blur-md rounded-2xl p-8 sm:p-12 border border-[#B8B0A7]/30 shadow-sm space-y-6">
         <div className="inline-flex items-center space-x-2 bg-[#5A2632]/10 px-3.5 py-1.5 rounded-full">
-          <CircleCheck className="w-4 h-4 text-[#5A2632]" />
+          <CheckCircle2 className="w-4 h-4 text-[#5A2632]" />
           <span className="text-xs uppercase tracking-wider text-[#5A2632] font-semibold">
             Devolutiva Personalizada
           </span>
@@ -1195,13 +1195,13 @@ function CursosView({ setActiveTab, setClient }) {
             </p>
             <ul className="space-y-2 text-xs text-[#17212B]/70 pt-2">
               <li className="flex items-center">
-                <CircleCheck className="w-3.5 h-3.5 text-[#5A2632] mr-2" /> 5 Módulos práticos em vídeo
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#5A2632] mr-2" /> 5 Módulos práticos em vídeo
               </li>
               <li className="flex items-center">
-                <CircleCheck className="w-3.5 h-3.5 text-[#5A2632] mr-2" /> Workbook de exercícios de reflexão
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#5A2632] mr-2" /> Workbook de exercícios de reflexão
               </li>
               <li className="flex items-center">
-                <CircleCheck className="w-3.5 h-3.5 text-[#5A2632] mr-2" /> Acesso imediato no Portal do Cliente
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#5A2632] mr-2" /> Acesso imediato no Portal do Cliente
               </li>
             </ul>
           </div>
@@ -1229,13 +1229,13 @@ function CursosView({ setActiveTab, setClient }) {
             </p>
             <ul className="space-y-2 text-xs text-[#17212B]/70 pt-2">
               <li className="flex items-center">
-                <CircleCheck className="w-3.5 h-3.5 text-[#5A2632] mr-2" /> Roteiro passo a passo para transições
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#5A2632] mr-2" /> Roteiro passo a passo para transições
               </li>
               <li className="flex items-center">
-                <CircleCheck className="w-3.5 h-3.5 text-[#5A2632] mr-2" /> Ferramentas de mapeamento de valores
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#5A2632] mr-2" /> Ferramentas de mapeamento de valores
               </li>
               <li className="flex items-center">
-                <CircleCheck className="w-3.5 h-3.5 text-[#5A2632] mr-2" /> Liberação automática na área de membros
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#5A2632] mr-2" /> Liberação automática na área de membros
               </li>
             </ul>
           </div>
@@ -1613,7 +1613,7 @@ function AgendamentoAutomatedView({ setActiveTab, client, setClient }) {
       {step === 4 && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl p-8 sm:p-12 border border-[#B8B0A7]/30 shadow-sm text-center space-y-6 animate-fadeIn">
           <div className="w-16 h-16 bg-[#5A2632]/10 text-[#5A2632] rounded-full flex items-center justify-center mx-auto">
-            <CircleCheck className="w-10 h-10" />
+            <CheckCircle2 className="w-10 h-10" />
           </div>
           <h2 className="font-serif text-3xl text-[#17212B]">Consulta Confirmada com Sucesso!</h2>
           <p className="text-xs sm:text-sm text-[#17212B]/80 max-w-md mx-auto leading-relaxed">
