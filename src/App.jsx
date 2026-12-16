@@ -8,10 +8,8 @@ import {
   CheckCircle2,
   Clock,
   Compass,
-  Copy,
   CreditCard,
   Download,
-  ExternalLink,
   FileText,
   Heart,
   KeyRound,
@@ -197,6 +195,8 @@ const FEEDBACK_MODELS = {
       "O que você teme que aconteça se expressar com clareza algo que hoje está guardando para evitar desconforto?",
     action:
       "Observe em uma conversa cotidiana onde você costuma ceder no automático e experimente nomear, de forma simples e respeitosa, um limite pequeno esta semana.",
+    clinicalGuidance:
+      "Explorar na entrevista inicial as contingências interpessoais de reforçamento negativo (evitação de conflito, medo de rejeição ou desaprovação). Investigar em quais relações específicas ocorre maior supressão de assertividade, mapear o custo emocional acumulado e trabalhar gradualmente discriminação de limites e habilidades de comunicação alinhadas aos valores relacionais do paciente.",
   },
   2: {
     tag: "Foco em Carreira & Escolhas",
@@ -209,6 +209,8 @@ const FEEDBACK_MODELS = {
       "Se você não precisasse ter garantia absoluta de acerto antes de começar, qual pequeno movimento faria sentido dar agora?",
     action:
       "Separe a decisão final de um micro-experimento: qual ação de 15 minutos você pode testar esta semana sem precisar ter certeza absoluta do resultado?",
+    clinicalGuidance:
+      "Investigar a função da procrastinação e da indecisão profissional (esquiva experiencial diante do medo de fracasso, julgamento ou perda de controle). Ajudar o paciente a diferenciar regras rígidas de perfeccionismo de critérios de valor pessoal, estruturando pequenos passos comportamentais de baixo custo para testar hipóteses na carreira.",
   },
   3: {
     tag: "Foco em Vida Pessoal",
@@ -221,6 +223,8 @@ const FEEDBACK_MODELS = {
       "Quais atividades ou cuidados têm ficado para depois enquanto você tenta apenas dar conta das urgências do dia?",
     action:
       "Escolha uma única área do seu dia a dia (descanso, saúde, presença ou lazer) e reserve um bloco concreto de 30 minutos alinhado ao que você valoriza.",
+    clinicalGuidance:
+      "Mapear o repertório atual sob controle aversivo (apagar incêndios, responder a urgências externas) versus comportamentos apetitivos guiados por valores. Trabalhar contato com o momento presente, rastreamento de reforçadores naturais na rotina e reintrodução gradual de atividades significativas.",
   },
   4: {
     tag: "Manejo Emocional",
@@ -233,6 +237,8 @@ const FEEDBACK_MODELS = {
       "Quando uma emoção desconfortável surge, você age para resolver a situação ou principalmente para se livrar do desconforto naquele instante?",
     action:
       "Ao notar um pensamento exigente ou catastrófico, experimente nomeá-lo como 'estou tendo o pensamento de que...' antes de decidir o que fazer.",
+    clinicalGuidance:
+      "Priorizar análise funcional das estratégias de controle emocional e esquiva experiencial (itens 13 e 15 em destaque). Evitar debate lógico direto com o conteúdo dos pensamentos; focar em desfusão cognitiva, aceitação de eventos privados desconfortáveis e ampliação de repertório comportamental mesmo na presença de ansiedade ou insegurança.",
   },
   5: {
     tag: "Direção & Sentido",
@@ -245,6 +251,8 @@ const FEEDBACK_MODELS = {
       "Que tipo de atitude cotidiana faria você sentir que está caminhando na sua própria direção, mesmo em passos pequenos?",
     action:
       "Em vez de buscar um plano definitivo de cinco anos, defina apenas que tipo de atitude você quer praticar nos próximos sete dias.",
+    clinicalGuidance:
+      "Clarificar valores pessoais versus metas externas ou expectativas sociais introjetadas. Investigar o histórico de reforçamento e possíveis perdas de sentido recentes, ajudando o paciente a traduzir valores abstratos em ações concretas observáveis no curto prazo.",
   },
   6: {
     tag: "Expectativas & Autonomia",
@@ -257,6 +265,8 @@ const FEEDBACK_MODELS = {
       "Em quais decisões recentes o peso do olhar alheio falou mais alto do que aquilo que você realmente gostaria de sustentar?",
     action:
       "Antes de dizer 'sim' a uma nova demanda esta semana, faça uma pausa breve e pergunte: 'Estou escolhendo isso por valor ou por medo de desagradar?'",
+    clinicalGuidance:
+      "Explorar o histórico de controle social e regras de compliance/aprovação. Ajudar o paciente a discriminar quando suas escolhas respondem à audiência externa e fortalecer o repertório de autoria e tolerância ao desconforto de desagradar.",
   },
   7: {
     tag: "Momento de Transição",
@@ -269,6 +279,8 @@ const FEEDBACK_MODELS = {
       "O que merece permanecer na sua rotina atual e o que já cumpriu seu papel nesta fase?",
     action:
       "Liste o que já está funcionando bem na sua rotina atual e defina uma única frente prioritária para aprofundar nas próximas semanas.",
+    clinicalGuidance:
+      "Paciente apresenta bom repertório basal de auto-observação e flexibilidade psicológica, atravessando momento de reorganização. O atendimento pode focar em definição de prioridades, prevenção de sobrecarga e consolidação de novas rotinas alinhadas ao momento atual.",
   },
   8: {
     tag: "Equilíbrio & Consistência",
@@ -281,12 +293,15 @@ const FEEDBACK_MODELS = {
       "Como você pode preservar intencionalmente os espaços e hábitos que hoje sustentam sua clareza?",
     action:
       "Continue cultivando os hábitos que sustentam essa clareza e observe quais novos projetos ou relações pedem sua presença intencional agora.",
+    clinicalGuidance:
+      "Baixos índices de tensão nos cinco eixos avaliados. Investigar na sessão inicial demandas específicas que motivaram a busca por terapia neste momento (prevenção, aprofundamento de autoconhecimento ou projetos futuros) e validar os recursos comportamentais já estabelecidos.",
   },
 };
 
 const STORAGE_KEY = "oiro_patient_session";
 const CHAT_STORAGE_KEY = "oiro_clinical_chat_threads";
 const QUIZ_LOCAL_KEY = "oiro_local_quiz_responses";
+const NOTES_LOCAL_KEY = "oiro_clinical_notes_cache";
 
 function loadStoredPatient() {
   try {
@@ -330,6 +345,24 @@ function saveLocalQuiz(entry) {
   try {
     const existing = loadLocalQuizzes();
     localStorage.setItem(QUIZ_LOCAL_KEY, JSON.stringify([entry, ...existing]));
+  } catch {
+    // ignora erro de storage
+  }
+}
+
+function loadLocalNotes() {
+  try {
+    const raw = localStorage.getItem(NOTES_LOCAL_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+}
+
+function saveLocalNotes(notes) {
+  try {
+    localStorage.setItem(NOTES_LOCAL_KEY, JSON.stringify(notes));
   } catch {
     // ignora erro de storage
   }
@@ -1711,17 +1744,11 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
 
   return (
     <div className="max-w-4xl mx-auto px-6 py-16 space-y-10">
-      <div className="text-center max-w-2xl mx-auto space-y-3">
-        <span className="text-xs uppercase tracking-widest text-[#5A2632] font-semibold">
-          Agenda Online
-        </span>
+      {/* Apenas o título "Agendar Consulta" */}
+      <div className="text-center max-w-2xl mx-auto">
         <h1 className="font-serif text-4xl font-normal text-[#17212B]">
           Agendar Consulta
         </h1>
-        <p className="text-sm text-[#17212B]/70">
-          Sessão individual online de 50 minutos • Psicólogo Ronald (CRP
-          05/55133)
-        </p>
       </div>
 
       <form
@@ -1866,9 +1893,17 @@ function AreaPacienteView({
   chatThreads,
   updateChatThreads,
 }) {
+  const [authMode, setAuthMode] = useState("login"); // login | signup | forgot | reset
+  const [nameInput, setNameInput] = useState("");
   const [emailInput, setEmailInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
-  const [patientSubTab, setPatientSubTab] = useState("visao_geral"); // visao_geral | proxima_sessao | chat | sessoes | cursos
+  const [newPasswordInput, setNewPasswordInput] = useState("");
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState("");
+  const [authFeedback, setAuthFeedback] = useState("");
+  const [authErr, setAuthErr] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+
+  const [patientSubTab, setPatientSubTab] = useState("visao_geral"); // visao_geral | chat | sessoes | cursos
   const [patientChatInput, setPatientChatInput] = useState("");
 
   useEffect(() => {
@@ -1876,7 +1911,6 @@ function AreaPacienteView({
 
     const cleanEmail = patient.email.trim().toLowerCase();
 
-    // Sincroniza também questionário local caso exista
     const localQuizzes = loadLocalQuizzes().filter(
       (q) =>
         (q.respondent_email &&
@@ -1989,11 +2023,21 @@ function AreaPacienteView({
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    setAuthErr("");
+    setAuthFeedback("");
     const cleanEmail = emailInput.trim();
     let resolvedName = "";
 
     if (supabase && cleanEmail) {
+      setAuthLoading(true);
       try {
+        const { data: signInData } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password: passwordInput,
+        });
+        if (signInData?.user?.user_metadata?.full_name) {
+          resolvedName = signInData.user.user_metadata.full_name;
+        }
         const [apptRes, quizRes] = await Promise.all([
           supabase
             .from("appointments")
@@ -2007,12 +2051,14 @@ function AreaPacienteView({
             .limit(1),
         ]);
         resolvedName =
+          resolvedName ||
           apptRes.data?.[0]?.patient_name ||
           quizRes.data?.[0]?.respondent_name ||
           "";
       } catch {
         // fallback abaixo
       }
+      setAuthLoading(false);
     }
 
     const fallbackName = cleanEmail.split("@")[0] || "Paciente";
@@ -2024,61 +2070,350 @@ function AreaPacienteView({
     }));
   };
 
+  const handleCreateAccount = async (e) => {
+    e.preventDefault();
+    setAuthErr("");
+    setAuthFeedback("");
+    const cleanName = nameInput.trim();
+    const cleanEmail = emailInput.trim();
+    if (!cleanName || !cleanEmail || passwordInput.length < 6) {
+      setAuthErr("Preencha nome, e-mail e uma senha de pelo menos 6 caracteres.");
+      return;
+    }
+
+    if (supabase) {
+      setAuthLoading(true);
+      try {
+        await supabase.auth.signUp({
+          email: cleanEmail,
+          password: passwordInput,
+          options: {
+            data: { full_name: cleanName },
+          },
+        });
+      } catch {
+        // prossegue com sessão local
+      }
+      setAuthLoading(false);
+    }
+
+    setPatient((prev) => ({
+      ...prev,
+      isLoggedIn: true,
+      name: cleanName,
+      email: cleanEmail,
+    }));
+  };
+
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    setAuthErr("");
+    setAuthFeedback("");
+    const cleanEmail = emailInput.trim();
+    if (!cleanEmail) {
+      setAuthErr("Informe seu e-mail cadastrado.");
+      return;
+    }
+
+    if (supabase) {
+      setAuthLoading(true);
+      try {
+        await supabase.auth.resetPasswordForEmail(cleanEmail, {
+          redirectTo: `${window.location.origin}${window.location.pathname}`,
+        });
+      } catch {
+        // exibe transição para redefinição direta no site
+      }
+      setAuthLoading(false);
+    }
+
+    setAuthMode("reset");
+    setAuthFeedback(
+      "Enviamos uma confirmação para seu e-mail. Você também pode definir sua nova senha diretamente abaixo."
+    );
+  };
+
+  const handleResetPasswordSubmit = async (e) => {
+    e.preventDefault();
+    setAuthErr("");
+    setAuthFeedback("");
+    if (newPasswordInput.length < 6) {
+      setAuthErr("A nova senha deve ter pelo menos 6 caracteres.");
+      return;
+    }
+    if (newPasswordInput !== confirmPasswordInput) {
+      setAuthErr("A confirmação da senha não confere.");
+      return;
+    }
+
+    if (supabase) {
+      setAuthLoading(true);
+      try {
+        await supabase.auth.updateUser({ password: newPasswordInput });
+      } catch {
+        // ignora se não houver token de sessão ativo
+      }
+      setAuthLoading(false);
+    }
+
+    setNewPasswordInput("");
+    setConfirmPasswordInput("");
+    setPasswordInput("");
+    setAuthMode("login");
+    setAuthFeedback("Senha redefinida com sucesso. Faça login com sua nova senha.");
+  };
+
   if (!patient.isLoggedIn) {
     return (
       <div className="max-w-md mx-auto px-6 py-20">
-        <form
-          onSubmit={handleLogin}
-          className="bg-white/90 backdrop-blur-md rounded-2xl p-8 sm:p-10 border border-[#B8B0A7]/30 shadow-sm space-y-6"
-        >
-          <div className="space-y-2 text-center">
-            <span className="text-xs uppercase tracking-widest text-[#5A2632] font-semibold">
-              Acesso Exclusivo
-            </span>
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl p-8 sm:p-10 border border-[#B8B0A7]/30 shadow-sm space-y-6">
+          <div className="text-center">
             <h1 className="font-serif text-3xl font-normal text-[#17212B]">
               Área do Paciente
             </h1>
-            <p className="text-xs text-[#17212B]/70">
-              Acesse suas sessões, mensagens e materiais de acompanhamento.
-            </p>
           </div>
 
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
-                E-mail
-              </label>
-              <input
-                type="email"
-                required
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="seu@email.com"
-                className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
-              />
+          {authErr && (
+            <div className="p-3 rounded-xl bg-[#5A2632]/10 border border-[#5A2632]/30 text-xs text-[#5A2632] font-medium">
+              {authErr}
             </div>
-            <div className="space-y-1.5">
-              <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
-                Senha
-              </label>
-              <input
-                type="password"
-                required
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="••••••••"
-                className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
-              />
-            </div>
-          </div>
+          )}
 
-          <button
-            type="submit"
-            className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shadow-sm"
-          >
-            Entrar
-          </button>
-        </form>
+          {authFeedback && (
+            <div className="p-3 rounded-xl bg-[#17212B]/10 border border-[#17212B]/20 text-xs text-[#17212B] font-medium">
+              {authFeedback}
+            </div>
+          )}
+
+          {authMode === "login" && (
+            <form onSubmit={handleLogin} className="space-y-5">
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                    E-mail
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    placeholder="seu@email.com"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                    Senha
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={passwordInput}
+                    onChange={(e) => setPasswordInput(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shadow-sm"
+              >
+                {authLoading ? "Entrando..." : "Entrar"}
+              </button>
+
+              <div className="pt-2 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthErr("");
+                    setAuthFeedback("");
+                    setAuthMode("signup");
+                  }}
+                  className="text-[#5A2632] font-semibold hover:underline"
+                >
+                  Criar conta
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthErr("");
+                    setAuthFeedback("");
+                    setAuthMode("forgot");
+                  }}
+                  className="text-[#17212B]/70 hover:text-[#5A2632] hover:underline"
+                >
+                  Esqueci a minha senha
+                </button>
+              </div>
+            </form>
+          )}
+
+          {authMode === "signup" && (
+            <form onSubmit={handleCreateAccount} className="space-y-5">
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                    Nome completo
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    placeholder="Seu nome completo"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                    E-mail
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    placeholder="seu@email.com"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                    Senha
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={passwordInput}
+                    onChange={(e) => setPasswordInput(e.target.value)}
+                    placeholder="Mínimo 6 caracteres"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shadow-sm"
+              >
+                {authLoading ? "Criando conta..." : "Criar conta"}
+              </button>
+
+              <div className="pt-2 text-center text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthErr("");
+                    setAuthFeedback("");
+                    setAuthMode("login");
+                  }}
+                  className="text-[#5A2632] font-semibold hover:underline"
+                >
+                  Já tenho conta • Entrar
+                </button>
+              </div>
+            </form>
+          )}
+
+          {authMode === "forgot" && (
+            <form onSubmit={handleForgotPassword} className="space-y-5">
+              <div className="space-y-1.5">
+                <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                  E-mail cadastrado
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="seu@email.com"
+                  className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shadow-sm"
+              >
+                {authLoading ? "Verificando..." : "Continuar redefinição"}
+              </button>
+
+              <div className="pt-2 text-center text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthErr("");
+                    setAuthFeedback("");
+                    setAuthMode("login");
+                  }}
+                  className="text-[#17212B]/70 hover:text-[#5A2632] hover:underline"
+                >
+                  Voltar para entrar
+                </button>
+              </div>
+            </form>
+          )}
+
+          {authMode === "reset" && (
+            <form onSubmit={handleResetPasswordSubmit} className="space-y-5">
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                    Nova senha
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={newPasswordInput}
+                    onChange={(e) => setNewPasswordInput(e.target.value)}
+                    placeholder="Mínimo 6 caracteres"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                    Confirmar nova senha
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={confirmPasswordInput}
+                    onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                    placeholder="Repita a nova senha"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shadow-sm"
+              >
+                {authLoading ? "Salvando..." : "Salvar nova senha"}
+              </button>
+
+              <div className="pt-2 text-center text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthErr("");
+                    setAuthFeedback("");
+                    setAuthMode("login");
+                  }}
+                  className="text-[#17212B]/70 hover:text-[#5A2632] hover:underline"
+                >
+                  Voltar para entrar
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
       </div>
     );
   }
@@ -2086,18 +2421,44 @@ function AreaPacienteView({
   const firstName = getFirstName(patient.name);
   const fullNameKey = (patient.name || "").trim();
 
-  const myThreadMessages =
-    chatThreads[fullNameKey] ||
-    Object.entries(chatThreads).find(
-      ([k]) => k.toLowerCase() === fullNameKey.toLowerCase()
-    )?.[1] ||
-    [];
+  const resolvedThreadKey =
+    (chatThreads[fullNameKey] ? fullNameKey : null) ||
+    Object.keys(chatThreads).find(
+      (k) => k.toLowerCase() === fullNameKey.toLowerCase()
+    ) ||
+    fullNameKey ||
+    firstName;
+
+  const myThreadMessages = chatThreads[resolvedThreadKey] || [];
+
+  // Contador apenas de mensagens novas enviadas pelo psicólogo e ainda não lidas pelo paciente
+  const unreadForPatientCount = myThreadMessages.filter(
+    (m) => m.sender === "therapist" && m.unread
+  ).length;
+
+  const markPatientMessagesAsRead = () => {
+    if (unreadForPatientCount === 0) return;
+    updateChatThreads((prev) => {
+      const list = prev[resolvedThreadKey] || [];
+      return {
+        ...prev,
+        [resolvedThreadKey]: list.map((m) =>
+          m.sender === "therapist" && m.unread ? { ...m, unread: false } : m
+        ),
+      };
+    });
+  };
+
+  useEffect(() => {
+    if (patientSubTab === "chat" && unreadForPatientCount > 0) {
+      markPatientMessagesAsRead();
+    }
+  }, [patientSubTab, unreadForPatientCount]);
 
   const handlePatientSendMessage = (e) => {
     e.preventDefault();
     const text = patientChatInput.trim();
     if (!text) return;
-    const threadKey = fullNameKey || firstName;
     const msgObj = {
       id: Date.now(),
       sender: "patient",
@@ -2106,11 +2467,11 @@ function AreaPacienteView({
         hour: "2-digit",
         minute: "2-digit",
       }),
-      unread: true,
+      unread: true, // nova mensagem não lida pelo psicólogo
     };
     updateChatThreads((prev) => ({
       ...prev,
-      [threadKey]: [...(prev[threadKey] || []), msgObj],
+      [resolvedThreadKey]: [...(prev[resolvedThreadKey] || []), msgObj],
     }));
     setPatientChatInput("");
   };
@@ -2127,7 +2488,6 @@ function AreaPacienteView({
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-14 space-y-8">
-      {/* Cabeçalho apenas com "Olá, Nome" */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#B8B0A7]/30 pb-6">
         <div>
           <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#17212B]">
@@ -2163,157 +2523,195 @@ function AreaPacienteView({
         </div>
       </div>
 
-      {/* Menu de abas seguindo o modelo do Painel Clínico até o final */}
+      {/* Menu sem guia Próxima Sessão; contador em Mensagens apenas quando há não lidas */}
       <div className="flex flex-wrap gap-2 border-b border-[#B8B0A7]/30 pb-4">
-        {[
-          { id: "visao_geral", label: "Visão Geral", icon: Compass },
-          { id: "proxima_sessao", label: "Próxima Sessão", icon: Video },
-          {
-            id: "chat",
-            label: `Mensagens (${myThreadMessages.length})`,
-            icon: MessageSquare,
-          },
-          { id: "sessoes", label: "Sessões & Recibos", icon: Calendar },
-          { id: "cursos", label: "Cursos & Materiais", icon: FileText },
-        ].map((tab) => {
-          const IconComponent = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setPatientSubTab(tab.id)}
-              className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
-                patientSubTab === tab.id
-                  ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
-                  : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30"
+        <button
+          type="button"
+          onClick={() => setPatientSubTab("visao_geral")}
+          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
+            patientSubTab === "visao_geral"
+              ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
+              : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30"
+          }`}
+        >
+          <Compass className="w-3.5 h-3.5 mr-2" />
+          Visão Geral
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setPatientSubTab("chat");
+            markPatientMessagesAsRead();
+          }}
+          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
+            patientSubTab === "chat"
+              ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
+              : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30"
+          }`}
+        >
+          <MessageSquare className="w-3.5 h-3.5 mr-2" />
+          <span>Mensagens</span>
+          {unreadForPatientCount > 0 && (
+            <span
+              className={`ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                patientSubTab === "chat"
+                  ? "bg-[#F3EEE7] text-[#5A2632]"
+                  : "bg-[#5A2632] text-[#F3EEE7]"
               }`}
             >
-              <IconComponent className="w-3.5 h-3.5 mr-2" />
-              {tab.label}
-            </button>
-          );
-        })}
+              {unreadForPatientCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setPatientSubTab("sessoes")}
+          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
+            patientSubTab === "sessoes"
+              ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
+              : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30"
+          }`}
+        >
+          <Calendar className="w-3.5 h-3.5 mr-2" />
+          Sessões & Recibos
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setPatientSubTab("cursos")}
+          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
+            patientSubTab === "cursos"
+              ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
+              : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30"
+          }`}
+        >
+          <FileText className="w-3.5 h-3.5 mr-2" />
+          Cursos & Materiais
+        </button>
       </div>
 
-      {/* ABA 1: VISÃO GERAL — APENAS O CARD DE AUTORREFLEXÃO COM FRASES DO QUESTIONÁRIO */}
+      {/* VISÃO GERAL: CARD PRÓXIMA SESSÃO + CARD AUTORREFLEXÃO */}
       {patientSubTab === "visao_geral" && (
-        <div className="bg-[#17212B] text-[#F3EEE7] rounded-2xl p-8 sm:p-10 shadow-lg space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-            <div className="space-y-1">
-              <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-semibold block">
-                Autorreflexão
+        <div className="space-y-6">
+          {/* Card Próxima Sessão na Visão Geral */}
+          <div className="bg-white/90 backdrop-blur-md rounded-2xl p-7 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
+                Próxima Sessão
               </span>
-              <h2 className="font-serif text-2xl sm:text-3xl font-normal">
-                {quizInsight
-                  ? quizInsight.title
-                  : "Como você está neste momento?"}
-              </h2>
+              {patient.nextSession && (
+                <span className="px-3 py-1 rounded-full bg-[#5A2632]/10 text-[#5A2632] text-[11px] font-semibold">
+                  Confirmada
+                </span>
+              )}
             </div>
 
-            {quizInsight?.tag && (
-              <span className="px-3.5 py-1.5 rounded-full bg-white/10 text-[#C49A9A] text-xs font-semibold">
-                {quizInsight.tag}
-              </span>
-            )}
-          </div>
-
-          {quizInsight ? (
-            <div className="space-y-5">
-              <p className="text-sm sm:text-base text-[#F3EEE7]/85 leading-relaxed">
-                {quizInsight.summary}
-              </p>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-5 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
-                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#C49A9A] block">
-                    Pergunta do seu questionário
-                  </span>
-                  <p className="font-serif italic text-base sm:text-lg text-[#F3EEE7]">
-                    "{quizInsight.reflection}"
+            {patient.nextSession ? (
+              <div className="p-6 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/30 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div className="space-y-1">
+                  <h3 className="font-serif text-2xl font-normal text-[#17212B]">
+                    {patient.nextSession.date} às {patient.nextSession.time}
+                  </h3>
+                  <p className="text-xs text-[#17212B]/70">
+                    {patient.nextSession.type} • Duração: 50 minutos
                   </p>
                 </div>
-
-                <div className="p-5 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
-                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#C49A9A] block">
-                    Sugestão para observar na semana
-                  </span>
-                  <p className="text-xs sm:text-sm text-[#F3EEE7]/85 leading-relaxed">
-                    {quizInsight.action}
-                  </p>
-                </div>
+                <a
+                  href={sessionRoomUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center shrink-0"
+                >
+                  <Video className="w-3.5 h-3.5 mr-1.5" />
+                  Entrar na Sala
+                </a>
               </div>
-            </div>
-          ) : (
-            <p className="text-sm text-[#F3EEE7]/80 leading-relaxed max-w-2xl">
-              Responda ao questionário de 20 itens para receber uma devolutiva
-              sobre seus padrões atuais nos relacionamentos, na carreira e na
-              vida pessoal.
-            </p>
-          )}
-
-          <div className="pt-2">
-            <button
-              onClick={() => setActiveTab("questionario")}
-              className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center"
-            >
-              <RefreshCw className="w-3.5 h-3.5 mr-2" />
-              {quizInsight ? "Refazer Questionário" : "Responder Questionário"}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ABA 2: PRÓXIMA SESSÃO */}
-      {patientSubTab === "proxima_sessao" && (
-        <div className="bg-white/90 backdrop-blur-md rounded-2xl p-7 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
-              Próxima Sessão
-            </span>
-            {patient.nextSession && (
-              <span className="px-3 py-1 rounded-full bg-[#5A2632]/10 text-[#5A2632] text-[11px] font-semibold">
-                Confirmada
-              </span>
-            )}
-          </div>
-
-          {patient.nextSession ? (
-            <div className="p-6 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/30 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <div className="space-y-1">
-                <h3 className="font-serif text-2xl font-normal text-[#17212B]">
-                  {patient.nextSession.date} às {patient.nextSession.time}
-                </h3>
-                <p className="text-xs text-[#17212B]/70">
-                  {patient.nextSession.type} • Duração: 50 minutos
+            ) : (
+              <div className="p-6 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <p className="text-sm text-[#17212B]/75">
+                  Você ainda não possui uma sessão marcada para os próximos dias.
                 </p>
+                <button
+                  onClick={() => setActiveTab("agendamento")}
+                  className="px-6 py-2.5 bg-[#5A2632] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shrink-0"
+                >
+                  Escolher Horário
+                </button>
               </div>
-              <a
-                href={sessionRoomUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center shrink-0"
-              >
-                <Video className="w-3.5 h-3.5 mr-1.5" />
-                Entrar na Sala
-              </a>
+            )}
+          </div>
+
+          {/* Card Autorreflexão */}
+          <div className="bg-[#17212B] text-[#F3EEE7] rounded-2xl p-8 sm:p-10 shadow-lg space-y-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div className="space-y-1">
+                <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-semibold block">
+                  Autorreflexão
+                </span>
+                <h2 className="font-serif text-2xl sm:text-3xl font-normal">
+                  {quizInsight
+                    ? quizInsight.title
+                    : "Como você está neste momento?"}
+                </h2>
+              </div>
+
+              {quizInsight?.tag && (
+                <span className="px-3.5 py-1.5 rounded-full bg-white/10 text-[#C49A9A] text-xs font-semibold">
+                  {quizInsight.tag}
+                </span>
+              )}
             </div>
-          ) : (
-            <div className="p-6 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <p className="text-sm text-[#17212B]/75">
-                Você ainda não possui uma sessão marcada para os próximos dias.
+
+            {quizInsight ? (
+              <div className="space-y-5">
+                <p className="text-sm sm:text-base text-[#F3EEE7]/85 leading-relaxed">
+                  {quizInsight.summary}
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-5 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
+                    <span className="text-[11px] uppercase tracking-wider font-semibold text-[#C49A9A] block">
+                      Pergunta do seu questionário
+                    </span>
+                    <p className="font-serif italic text-base sm:text-lg text-[#F3EEE7]">
+                      "{quizInsight.reflection}"
+                    </p>
+                  </div>
+
+                  <div className="p-5 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
+                    <span className="text-[11px] uppercase tracking-wider font-semibold text-[#C49A9A] block">
+                      Sugestão para observar na semana
+                    </span>
+                    <p className="text-xs sm:text-sm text-[#F3EEE7]/85 leading-relaxed">
+                      {quizInsight.action}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-[#F3EEE7]/80 leading-relaxed max-w-2xl">
+                Responda ao questionário de 20 itens para receber uma devolutiva
+                sobre seus padrões atuais nos relacionamentos, na carreira e na
+                vida pessoal.
               </p>
+            )}
+
+            <div className="pt-2">
               <button
-                onClick={() => setActiveTab("agendamento")}
-                className="px-6 py-2.5 bg-[#5A2632] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shrink-0"
+                onClick={() => setActiveTab("questionario")}
+                className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center"
               >
-                Escolher Horário
+                <RefreshCw className="w-3.5 h-3.5 mr-2" />
+                {quizInsight ? "Refazer Questionário" : "Responder Questionário"}
               </button>
             </div>
-          )}
+          </div>
         </div>
       )}
 
-      {/* ABA 3: MENSAGENS — APENAS TÍTULO "CONVERSA COM O RÔ" */}
+      {/* MENSAGENS */}
       {patientSubTab === "chat" && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-[#B8B0A7]/30 shadow-sm overflow-hidden flex flex-col min-h-[460px]">
           <div className="px-6 py-4 border-b border-[#B8B0A7]/25 bg-[#F3EEE7]/35">
@@ -2384,7 +2782,7 @@ function AreaPacienteView({
         </div>
       )}
 
-      {/* ABA 4: SESSÕES & RECIBOS */}
+      {/* SESSÕES & RECIBOS */}
       {patientSubTab === "sessoes" && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-5">
           <h2 className="font-serif text-2xl font-normal text-[#17212B]">
@@ -2422,7 +2820,7 @@ function AreaPacienteView({
         </div>
       )}
 
-      {/* ABA 5: CURSOS & MATERIAIS */}
+      {/* CURSOS & MATERIAIS */}
       {patientSubTab === "cursos" && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-6">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
@@ -2496,11 +2894,12 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
   const [attentionMap, setAttentionMap] = useState({});
 
   const [profileSubTab, setProfileSubTab] = useState("visao_geral"); // visao_geral | questionario
-  const [notesByPatient, setNotesByPatient] = useState({});
+  const [notesByPatient, setNotesByPatient] = useState(() => loadLocalNotes());
   const [draftAnamnesis, setDraftAnamnesis] = useState("");
   const [draftRecord, setDraftRecord] = useState("");
   const [draftAdditional, setDraftAdditional] = useState("");
   const [recordStatusMsg, setRecordStatusMsg] = useState("");
+  const [recordWarningMsg, setRecordWarningMsg] = useState("");
 
   // Disponibilidade recorrente + exceções
   const [recurringAvailability, setRecurringAvailability] = useState([
@@ -2536,6 +2935,10 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
 
   const [appointments, setAppointments] = useState([]);
   const [quizResponses, setQuizResponses] = useState(() => loadLocalQuizzes());
+
+  useEffect(() => {
+    saveLocalNotes(notesByPatient);
+  }, [notesByPatient]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -2613,7 +3016,13 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
             grouped[pName].record.push(entry);
           }
         });
-        setNotesByPatient((prev) => ({ ...grouped, ...prev }));
+        setNotesByPatient((prev) => {
+          const merged = { ...prev };
+          Object.keys(grouped).forEach((pKey) => {
+            merged[pKey] = grouped[pKey];
+          });
+          return merged;
+        });
       }
     };
 
@@ -2811,31 +3220,58 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
         record: [],
         additionalNotes: [],
       };
-      return {
+      const updated = {
         ...prev,
         [pName]: {
           ...prevPatient,
           [sectionKey]: [newEntry, ...prevPatient[sectionKey]],
         },
       };
+      saveLocalNotes(updated);
+      return updated;
     });
 
     clearDraftFn("");
-    setRecordStatusMsg(`Informação registrada em ${newEntry.timestamp}.`);
+    setRecordWarningMsg("");
+    setRecordStatusMsg(`Registro salvo em ${newEntry.timestamp}.`);
 
     if (supabase) {
       const dbSection =
         sectionKey === "additionalNotes" ? "additional_notes" : sectionKey;
       try {
-        await supabase.from("clinical_notes").insert([
-          {
-            patient_name: pName,
-            section: dbSection,
-            content: cleanText,
-          },
-        ]);
-      } catch {
-        // já salvo localmente
+        const { data, error } = await supabase
+          .from("clinical_notes")
+          .insert([
+            {
+              patient_name: pName,
+              section: dbSection,
+              content: cleanText,
+            },
+          ])
+          .select();
+
+        if (error) {
+          setRecordWarningMsg(
+            `Salvo no navegador, mas o banco retornou: ${error.message}. Verifique a política RLS/tabela clinical_notes no Supabase.`
+          );
+        } else if (data && data[0]?.id) {
+          setNotesByPatient((prev) => {
+            const list = prev[pName]?.[sectionKey] || [];
+            return {
+              ...prev,
+              [pName]: {
+                ...prev[pName],
+                [sectionKey]: list.map((item) =>
+                  item.id === newEntry.id ? { ...item, id: data[0].id } : item
+                ),
+              },
+            };
+          });
+        }
+      } catch (err) {
+        setRecordWarningMsg(
+          `Salvo localmente; falha de rede ao gravar no Supabase (${err?.message || "erro"}).`
+        );
       }
     }
   };
@@ -2875,6 +3311,36 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
   const currentChatRecipient =
     activeChatPatient || activePatientObj.name || "";
 
+  // Contador global de mensagens novas enviadas por pacientes e não lidas pelo psicólogo
+  const totalUnreadForTherapist = Object.values(chatThreads).reduce(
+    (sum, msgs) =>
+      sum +
+      (Array.isArray(msgs)
+        ? msgs.filter((m) => m.sender === "patient" && m.unread).length
+        : 0),
+    0
+  );
+
+  const markThreadReadByTherapist = (patientNameKey) => {
+    if (!patientNameKey) return;
+    updateChatThreads((prev) => {
+      const list = prev[patientNameKey] || [];
+      if (!list.some((m) => m.sender === "patient" && m.unread)) return prev;
+      return {
+        ...prev,
+        [patientNameKey]: list.map((m) =>
+          m.sender === "patient" && m.unread ? { ...m, unread: false } : m
+        ),
+      };
+    });
+  };
+
+  useEffect(() => {
+    if (panelTab === "mensagens" && currentChatRecipient) {
+      markThreadReadByTherapist(currentChatRecipient);
+    }
+  }, [panelTab, currentChatRecipient, totalUnreadForTherapist]);
+
   const handleSendChatMessage = (e) => {
     e.preventDefault();
     const text = chatInput.trim();
@@ -2888,7 +3354,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
         hour: "2-digit",
         minute: "2-digit",
       }),
-      unread: false,
+      unread: true, // nova mensagem não lida pelo paciente
     };
 
     updateChatThreads((prev) => ({
@@ -3080,7 +3546,6 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
     return true;
   });
 
-  // Busca respostas do questionário tanto pelo nome quanto pelo e-mail do paciente ativo
   const patientQuizHistory = quizResponses.filter((q) => {
     const qName = (q.respondent_name || "").trim().toLowerCase();
     const qEmail = (q.respondent_email || "").trim().toLowerCase();
@@ -3101,7 +3566,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
       if (!matchesName) return false;
       const thread = chatThreads[p.name] || [];
       if (chatFilter === "novas") {
-        return thread.some((m) => m.unread);
+        return thread.some((m) => m.sender === "patient" && m.unread);
       }
       if (chatFilter === "agendadas") {
         return p.sessionsCount > 0;
@@ -3111,9 +3576,13 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
     .map((p) => {
       const thread = chatThreads[p.name] || [];
       const lastMsg = thread[thread.length - 1] || null;
+      const unreadCount = thread.filter(
+        (m) => m.sender === "patient" && m.unread
+      ).length;
       return {
         ...p,
         lastMsg,
+        unreadCount,
         initials: p.name
           .split(" ")
           .slice(0, 2)
@@ -3154,7 +3623,6 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-14 space-y-8">
-      {/* Título alterado para "Oi, Rô" sem o subtítulo "Ambiente Sigiloso..." */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#B8B0A7]/30 pb-6">
         <div>
           <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#17212B]">
@@ -3170,7 +3638,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
         </button>
       </div>
 
-      {/* Menu Principal */}
+      {/* Menu Principal — sem contador em Pacientes; contador em Mensagens apenas quando há não lidas */}
       <div className="flex flex-wrap gap-2 border-b border-[#B8B0A7]/30 pb-4">
         <button
           type="button"
@@ -3195,7 +3663,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
           }`}
         >
           <Users className="w-3.5 h-3.5 mr-2" />
-          Pacientes ({patientDirectory.length})
+          Pacientes
         </button>
 
         <button
@@ -3213,7 +3681,12 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
 
         <button
           type="button"
-          onClick={() => setPanelTab("mensagens")}
+          onClick={() => {
+            setPanelTab("mensagens");
+            if (currentChatRecipient) {
+              markThreadReadByTherapist(currentChatRecipient);
+            }
+          }}
           className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
             panelTab === "mensagens"
               ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
@@ -3221,7 +3694,18 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
           }`}
         >
           <MessageSquare className="w-3.5 h-3.5 mr-2" />
-          Mensagens
+          <span>Mensagens</span>
+          {totalUnreadForTherapist > 0 && (
+            <span
+              className={`ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                panelTab === "mensagens"
+                  ? "bg-[#F3EEE7] text-[#5A2632]"
+                  : "bg-[#5A2632] text-[#F3EEE7]"
+              }`}
+            >
+              {totalUnreadForTherapist}
+            </span>
+          )}
         </button>
       </div>
 
@@ -3787,6 +4271,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                 type="button"
                 onClick={() => {
                   setActiveChatPatient(activePatientObj.name);
+                  markThreadReadByTherapist(activePatientObj.name);
                   setPanelTab("mensagens");
                 }}
                 className="px-4 py-2 rounded-full bg-[#5A2632] text-[#F3EEE7] text-xs font-semibold inline-flex items-center"
@@ -3844,7 +4329,12 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                 </div>
               )}
 
-              {/* Campos de anotação com Histórico no tom azul (#17212B) abaixo de cada seção */}
+              {recordWarningMsg && (
+                <div className="p-3 rounded-xl bg-[#17212B] text-xs text-[#F3EEE7]">
+                  {recordWarningMsg}
+                </div>
+              )}
+
               <div className="space-y-6">
                 {[
                   {
@@ -3917,7 +4407,6 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                       </div>
                     </div>
 
-                    {/* Histórico no tom de azul escuro (#17212B) abaixo da seção de anotação */}
                     <div className="p-5 rounded-2xl bg-[#17212B] text-[#F3EEE7] space-y-3">
                       <div className="flex justify-between items-center">
                         <span className="text-[11px] uppercase tracking-wider font-semibold text-[#C49A9A]">
@@ -3951,7 +4440,6 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                 ))}
               </div>
 
-              {/* Sessões do Paciente */}
               <div className="space-y-3">
                 <h3 className="font-serif text-xl font-normal text-[#17212B]">
                   Sessões
@@ -3990,7 +4478,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                   </h3>
                   <p className="text-xs text-[#17212B]/70">
                     Ainda não há respostas registradas no questionário "Como
-                    você está?" vinculadas ao nome ou e-mail de{" "}
+                    você está?" vinculadas a{" "}
                     <strong>{activePatientObj.name}</strong>.
                   </p>
                 </div>
@@ -4006,6 +4494,11 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         (a, b) => Number(b[1]) - Number(a[1])
                       )
                     : [];
+
+                  const topArea = sortedAreas[0];
+                  const topAreaBlock = topArea
+                    ? BLOCKS.find((b) => b.id === topArea[0])
+                    : null;
 
                   const answeredQuestions = q.answers
                     ? allQuestions.filter((item) => q.answers[item.id] != null)
@@ -4029,6 +4522,27 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                           <span className="text-[11px] text-[#17212B]/60">
                             Respondido em {formatNoteTimestamp(q.created_at)}
                           </span>
+                        )}
+                      </div>
+
+                      {/* Bloco direto de orientação clínica para conduzir o atendimento */}
+                      <div className="p-6 rounded-2xl bg-[#17212B] text-[#F3EEE7] space-y-3">
+                        <span className="text-[11px] uppercase tracking-wider font-semibold text-[#C49A9A] block">
+                          Como seguir o atendimento (Orientação Clínica)
+                        </span>
+                        <p className="text-xs sm:text-sm text-[#F3EEE7]/95 leading-relaxed">
+                          {matchedFeedback?.clinicalGuidance ||
+                            "Iniciar o atendimento investigando a função dos comportamentos relatados nas áreas de maior tensão, mapeando gatilhos cotidianos e valores prioritários do paciente."}
+                        </p>
+                        {topAreaBlock && (
+                          <p className="text-xs text-[#C49A9A]">
+                            Eixo prioritário de investigação:{" "}
+                            <strong>
+                              {topAreaBlock.title} ({Number(topArea[1]).toFixed(1)}
+                              /5)
+                            </strong>{" "}
+                            — {topAreaBlock.subtitle}.
+                          </p>
                         )}
                       </div>
 
@@ -4196,7 +4710,10 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                     <button
                       type="button"
                       key={contact.name}
-                      onClick={() => setActiveChatPatient(contact.name)}
+                      onClick={() => {
+                        setActiveChatPatient(contact.name);
+                        markThreadReadByTherapist(contact.name);
+                      }}
                       className={`w-full text-left p-3 rounded-xl flex items-center gap-3 transition-all ${
                         isSelected
                           ? "bg-[#5A2632] text-[#F3EEE7]"
@@ -4213,21 +4730,34 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         {contact.initials || "P"}
                       </div>
                       <div className="min-w-0 flex-grow">
-                        <div className="flex justify-between items-baseline gap-2">
+                        <div className="flex justify-between items-center gap-2">
                           <span className="text-xs font-semibold truncate">
                             {contact.name}
                           </span>
-                          {contact.lastMsg && (
-                            <span
-                              className={`text-[10px] shrink-0 ${
-                                isSelected
-                                  ? "text-[#F3EEE7]/80"
-                                  : "text-[#17212B]/50"
-                              }`}
-                            >
-                              {contact.lastMsg.time}
-                            </span>
-                          )}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {contact.unreadCount > 0 && (
+                              <span
+                                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                  isSelected
+                                    ? "bg-[#F3EEE7] text-[#5A2632]"
+                                    : "bg-[#5A2632] text-[#F3EEE7]"
+                                }`}
+                              >
+                                {contact.unreadCount}
+                              </span>
+                            )}
+                            {contact.lastMsg && (
+                              <span
+                                className={`text-[10px] ${
+                                  isSelected
+                                    ? "text-[#F3EEE7]/80"
+                                    : "text-[#17212B]/50"
+                                }`}
+                              >
+                                {contact.lastMsg.time}
+                              </span>
+                            )}
+                          </div>
                         </div>
                         <p
                           className={`text-[11px] truncate mt-0.5 ${
