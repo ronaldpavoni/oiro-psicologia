@@ -26,7 +26,6 @@ import {
   Send,
   ShieldAlert,
   Sparkles,
-  Trash2,
   User,
   UserCheck,
   Users,
@@ -286,6 +285,7 @@ const FEEDBACK_MODELS = {
 };
 
 const STORAGE_KEY = "oiro_patient_session";
+const CHAT_STORAGE_KEY = "oiro_clinical_chat_threads";
 
 function loadStoredPatient() {
   try {
@@ -295,6 +295,31 @@ function loadStoredPatient() {
   } catch {
     return null;
   }
+}
+
+function loadStoredChats() {
+  try {
+    const raw = localStorage.getItem(CHAT_STORAGE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+}
+
+function saveStoredChats(threads) {
+  try {
+    localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(threads));
+  } catch {
+    // ignora erro de storage
+  }
+}
+
+function getFirstName(fullName = "") {
+  const cleaned = String(fullName || "").trim();
+  if (!cleaned) return "Paciente";
+  const first = cleaned.split(/\s+/)[0];
+  return first.charAt(0).toUpperCase() + first.slice(1);
 }
 
 function hasRecoveryTokenInUrl() {
@@ -338,6 +363,31 @@ export default function App() {
     );
   });
 
+  // Estado compartilhado de conversas entre Painel Clínico e Área do Paciente
+  const [chatThreads, setChatThreads] = useState(() => loadStoredChats());
+
+  const updateChatThreads = (updater) => {
+    setChatThreads((prev) => {
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      saveStoredChats(next);
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const handleStorageSync = (e) => {
+      if (e.key === CHAT_STORAGE_KEY && e.newValue) {
+        try {
+          setChatThreads(JSON.parse(e.newValue));
+        } catch {
+          // ignora
+        }
+      }
+    };
+    window.addEventListener("storage", handleStorageSync);
+    return () => window.removeEventListener("storage", handleStorageSync);
+  }, []);
+
   useEffect(() => {
     const handleHashChange = () => {
       if (
@@ -375,6 +425,9 @@ export default function App() {
     if (tab !== "painel-clinico" && window.location.hash === "#painel-clinico") {
       window.history.replaceState(null, "", window.location.pathname);
     }
+    if (tab === "questionario") {
+      setQuizState("welcome");
+    }
     setActiveTab(tab);
   };
 
@@ -384,12 +437,13 @@ export default function App() {
     BLOCKS.slice(0, currentBlockIndex).reduce((acc, b) => acc + b.items.length, 0) +
     currentQuestionIndex;
 
-  const currentBlock = BLOCKS[currentBlockIndex];
+  const currentBlock = BLOCKS[currentBlockIndex] || BLOCKS[0];
   const currentQuestion = currentBlock
-    ? currentBlock.items[currentQuestionIndex]
+    ? currentBlock.items[currentQuestionIndex] || currentBlock.items[0]
     : null;
 
   const handleSelectAnswer = (value) => {
+    if (!currentQuestion) return;
     setAnswers((prev) => ({
       ...prev,
       [currentQuestion.id]: value,
@@ -555,10 +609,7 @@ export default function App() {
               Terapia Online
             </button>
             <button
-              onClick={() => {
-                navigateTo("questionario");
-                setQuizState("welcome");
-              }}
+              onClick={() => navigateTo("questionario")}
               className={`transition-colors hover:text-[#5A2632] pb-1 border-b-2 ${
                 activeTab === "questionario"
                   ? "border-[#5A2632] text-[#5A2632]"
@@ -630,10 +681,7 @@ export default function App() {
               Terapia Online
             </button>
             <button
-              onClick={() => {
-                navigateTo("questionario");
-                setQuizState("welcome");
-              }}
+              onClick={() => navigateTo("questionario")}
               className="block text-sm uppercase tracking-wider font-medium text-[#17212B] py-2"
             >
               Questionário
@@ -706,10 +754,16 @@ export default function App() {
             patient={patient}
             setPatient={setPatient}
             setActiveTab={navigateTo}
+            chatThreads={chatThreads}
+            updateChatThreads={updateChatThreads}
           />
         )}
         {activeTab === "painel-clinico" && (
-          <PainelClinicoView onExit={() => navigateTo("inicio")} />
+          <PainelClinicoView
+            onExit={() => navigateTo("inicio")}
+            chatThreads={chatThreads}
+            updateChatThreads={updateChatThreads}
+          />
         )}
       </main>
 
@@ -759,10 +813,7 @@ export default function App() {
               </li>
               <li>
                 <button
-                  onClick={() => {
-                    navigateTo("questionario");
-                    setQuizState("welcome");
-                  }}
+                  onClick={() => navigateTo("questionario")}
                   className="hover:text-[#C49A9A] transition-colors"
                 >
                   Questionário Gratuito
@@ -1060,12 +1111,14 @@ function QuestionarioView({
   respondentEmail,
   setRespondentEmail,
 }) {
-  const result = quizState === "result" ? calculateResults() : null;
+  const effectiveState =
+    quizState === "quiz" || quizState === "result" ? quizState : "welcome";
+  const result = effectiveState === "result" ? calculateResults() : null;
   const currentFeedback = result ? result.feedback : null;
 
   return (
     <div className="max-w-3xl mx-auto px-6 py-16">
-      {quizState === "welcome" && (
+      {effectiveState === "welcome" && (
         <div className="bg-white/80 backdrop-blur-md rounded-2xl p-8 sm:p-12 border border-[#B8B0A7]/30 shadow-sm space-y-8">
           <div className="inline-flex items-center space-x-2 bg-[#F3EEE7] px-3.5 py-1.5 rounded-full">
             <Sparkles className="w-3.5 h-3.5 text-[#5A2632]" />
@@ -1143,7 +1196,7 @@ function QuestionarioView({
         </div>
       )}
 
-      {quizState === "quiz" && currentQuestion && (
+      {effectiveState === "quiz" && currentQuestion && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-10 border border-[#B8B0A7]/30 shadow-sm space-y-8">
           <div>
             <div className="flex justify-between items-center text-xs text-[#B8B0A7] mb-2 font-medium">
@@ -1227,7 +1280,7 @@ function QuestionarioView({
         </div>
       )}
 
-      {quizState === "result" && result && currentFeedback && (
+      {effectiveState === "result" && result && currentFeedback && (
         <div className="space-y-8">
           <div className="bg-white/90 backdrop-blur-md rounded-2xl p-8 sm:p-12 border border-[#B8B0A7]/30 shadow-sm space-y-8">
             <div className="space-y-3">
@@ -1753,18 +1806,116 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
   );
 }
 
-function AreaPacienteView({ patient, setPatient, setActiveTab }) {
+function AreaPacienteView({
+  patient,
+  setPatient,
+  setActiveTab,
+  chatThreads,
+  updateChatThreads,
+}) {
   const [emailInput, setEmailInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
+  const [patientSubTab, setPatientSubTab] = useState("visao_geral"); // visao_geral | chat | sessoes | cursos
+  const [patientChatInput, setPatientChatInput] = useState("");
 
-  const handleLogin = (e) => {
+  // Resolve o nome completo do paciente pelo e-mail no Supabase (evita exibir prefixo do e-mail)
+  useEffect(() => {
+    if (!patient.isLoggedIn || !patient.email || !supabase) return;
+
+    const syncPatientProfile = async () => {
+      try {
+        const cleanEmail = patient.email.trim().toLowerCase();
+        const [apptRes, quizRes] = await Promise.all([
+          supabase
+            .from("appointments")
+            .select("*")
+            .ilike("patient_email", cleanEmail)
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("quiz_responses")
+            .select("*")
+            .ilike("respondent_email", cleanEmail)
+            .order("created_at", { ascending: false }),
+        ]);
+
+        const foundAppts = apptRes.data || [];
+        const foundQuizzes = quizRes.data || [];
+
+        const resolvedFullName =
+          foundAppts[0]?.patient_name ||
+          foundQuizzes[0]?.respondent_name ||
+          patient.name;
+
+        const latestAppt = foundAppts[0];
+        const nextSess = latestAppt
+          ? {
+              id: latestAppt.id,
+              date: latestAppt.appointment_date,
+              time: latestAppt.appointment_time,
+              type: "Psicoterapia Individual Online",
+              psychologist: "Ronald (CRP 05/55133)",
+              paid: true,
+            }
+          : patient.nextSession;
+
+        const syncedHistory =
+          foundAppts.length > 0
+            ? foundAppts.map((a) => ({
+                id: a.id,
+                date: `${a.appointment_date} (${a.appointment_time})`,
+                value: a.payment_method === "card" ? "Cartão" : "Pix",
+                status: a.status || "Confirmada",
+              }))
+            : patient.history;
+
+        setPatient((prev) => ({
+          ...prev,
+          name: resolvedFullName || prev.name,
+          nextSession: nextSess,
+          history: syncedHistory,
+        }));
+      } catch {
+        // mantém dados atuais
+      }
+    };
+
+    syncPatientProfile();
+  }, [patient.isLoggedIn, patient.email]);
+
+  const handleLogin = async (e) => {
     e.preventDefault();
-    const displayName = emailInput.split("@")[0] || "Paciente";
+    const cleanEmail = emailInput.trim();
+    let resolvedName = "";
+
+    if (supabase && cleanEmail) {
+      try {
+        const [apptRes, quizRes] = await Promise.all([
+          supabase
+            .from("appointments")
+            .select("patient_name")
+            .ilike("patient_email", cleanEmail)
+            .limit(1),
+          supabase
+            .from("quiz_responses")
+            .select("respondent_name")
+            .ilike("respondent_email", cleanEmail)
+            .limit(1),
+        ]);
+        resolvedName =
+          apptRes.data?.[0]?.patient_name ||
+          quizRes.data?.[0]?.respondent_name ||
+          "";
+      } catch {
+        // fallback abaixo
+      }
+    }
+
+    const fallbackName = cleanEmail.split("@")[0] || "Paciente";
     setPatient((prev) => ({
       ...prev,
       isLoggedIn: true,
-      name: prev.name || displayName,
-      email: emailInput,
+      name: resolvedName || prev.name || fallbackName,
+      email: cleanEmail,
     }));
   };
 
@@ -1783,7 +1934,7 @@ function AreaPacienteView({ patient, setPatient, setActiveTab }) {
               Área do Paciente
             </h1>
             <p className="text-xs text-[#17212B]/70">
-              Acesse suas sessões agendadas, recibos e materiais.
+              Acesse suas sessões, mensagens e materiais de acompanhamento.
             </p>
           </div>
 
@@ -1827,178 +1978,441 @@ function AreaPacienteView({ patient, setPatient, setActiveTab }) {
     );
   }
 
+  const firstName = getFirstName(patient.name);
+  const fullNameKey = (patient.name || "").trim();
+
+  // Busca conversa pelo nome completo ou pelo primeiro nome
+  const myThreadMessages =
+    chatThreads[fullNameKey] ||
+    Object.entries(chatThreads).find(
+      ([k]) => k.toLowerCase() === fullNameKey.toLowerCase()
+    )?.[1] ||
+    [];
+
+  const handlePatientSendMessage = (e) => {
+    e.preventDefault();
+    const text = patientChatInput.trim();
+    if (!text) return;
+    const threadKey = fullNameKey || firstName;
+    const msgObj = {
+      id: Date.now(),
+      sender: "patient",
+      text,
+      time: new Date().toLocaleTimeString("pt-BR", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      unread: true,
+    };
+    updateChatThreads((prev) => ({
+      ...prev,
+      [threadKey]: [...(prev[threadKey] || []), msgObj],
+    }));
+    setPatientChatInput("");
+  };
+
+  const sessionRoomUrl = patient.nextSession
+    ? `https://meet.jit.si/oiro-psicologia-${(fullNameKey || "sessao")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")}-${patient.nextSession.id || "sala"}`
+    : "";
+
   return (
-    <div className="max-w-5xl mx-auto px-6 py-16 space-y-10">
+    <div className="max-w-6xl mx-auto px-6 py-14 space-y-8">
+      {/* Cabeçalho limpo: apenas primeiro nome e sem linha de psicólogo responsável */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#B8B0A7]/30 pb-6">
         <div>
           <span className="text-xs uppercase tracking-widest text-[#5A2632] font-semibold">
             Área do Paciente
           </span>
-          <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#17212B]">
-            Olá, {patient.name}
+          <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#17212B] mt-1">
+            Olá, {firstName}
           </h1>
-          <p className="text-xs text-[#17212B]/60">
-            Psicólogo Responsável: Ronald (CRP 05/55133)
-          </p>
         </div>
-        <button
-          onClick={() => {
-            localStorage.removeItem(STORAGE_KEY);
-            setPatient({
-              isLoggedIn: false,
-              name: "",
-              email: "",
-              nextSession: null,
-              history: [],
-              courses: [],
-            });
-          }}
-          className="inline-flex items-center text-xs uppercase tracking-wider font-semibold text-[#17212B]/70 hover:text-[#5A2632]"
-        >
-          <LogOut className="w-3.5 h-3.5 mr-1.5" />
-          Sair
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setActiveTab("agendamento")}
+            className="px-5 py-2.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shadow-sm inline-flex items-center"
+          >
+            <Calendar className="w-3.5 h-3.5 mr-1.5" />
+            Agendar Consulta
+          </button>
+          <button
+            onClick={() => {
+              localStorage.removeItem(STORAGE_KEY);
+              setPatient({
+                isLoggedIn: false,
+                name: "",
+                email: "",
+                nextSession: null,
+                history: [],
+                courses: [],
+              });
+            }}
+            className="px-4 py-2.5 border border-[#17212B]/25 rounded-full inline-flex items-center text-xs uppercase tracking-wider font-semibold text-[#17212B]/75 hover:text-[#5A2632] hover:border-[#5A2632]"
+          >
+            <LogOut className="w-3.5 h-3.5 mr-1.5" />
+            Sair
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
-          <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-4">
-            <h3 className="font-serif text-2xl font-normal text-[#17212B]">
-              Próxima Sessão
-            </h3>
-            {patient.nextSession ? (
-              <div className="p-5 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/30 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div className="space-y-1">
-                  <span className="text-xs font-semibold text-[#5A2632] uppercase">
-                    {patient.nextSession.type}
-                  </span>
-                  <p className="text-sm font-semibold text-[#17212B]">
-                    {patient.nextSession.date} às {patient.nextSession.time}
-                  </p>
-                  <p className="text-xs text-[#17212B]/70">
-                    {patient.nextSession.psychologist}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setActiveTab("agendamento")}
-                  className="px-5 py-2.5 bg-[#5A2632] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center"
-                >
-                  <Video className="w-3.5 h-3.5 mr-1.5" />
-                  Detalhes da Sala
-                </button>
-              </div>
-            ) : (
-              <div className="p-6 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 text-center space-y-3">
-                <p className="text-sm text-[#17212B]/70">
-                  Você ainda não possui sessões agendadas.
-                </p>
-                <button
-                  onClick={() => setActiveTab("agendamento")}
-                  className="px-6 py-2.5 bg-[#5A2632] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full"
-                >
-                  Agendar Consulta
-                </button>
-              </div>
-            )}
-          </div>
+      {/* Navegação interna da Área do Paciente */}
+      <div className="flex flex-wrap gap-2">
+        {[
+          { id: "visao_geral", label: "Visão Geral", icon: Compass },
+          {
+            id: "chat",
+            label: `Mensagens (${myThreadMessages.length})`,
+            icon: MessageSquare,
+          },
+          { id: "sessoes", label: "Sessões & Recibos", icon: Calendar },
+          { id: "cursos", label: "Cursos & Materiais", icon: FileText },
+        ].map((tab) => {
+          const IconComponent = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setPatientSubTab(tab.id)}
+              className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
+                patientSubTab === tab.id
+                  ? "bg-[#17212B] text-[#F3EEE7] shadow-sm"
+                  : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30 hover:border-[#17212B]"
+              }`}
+            >
+              <IconComponent className="w-3.5 h-3.5 mr-2" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
 
-          <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-4">
-            <h3 className="font-serif text-2xl font-normal text-[#17212B]">
-              Histórico de Sessões & Recibos
-            </h3>
-            {patient.history && patient.history.length > 0 ? (
-              <div className="space-y-3">
-                {patient.history.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex justify-between items-center p-4 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 text-xs"
+      {/* ABA 1: VISÃO GERAL */}
+      {patientSubTab === "visao_geral" && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-7 space-y-6">
+            {/* Card Próxima Sessão */}
+            <div className="bg-white/90 backdrop-blur-md rounded-2xl p-7 border border-[#B8B0A7]/30 shadow-sm space-y-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
+                  Próxima Sessão
+                </span>
+                {patient.nextSession && (
+                  <span className="px-3 py-1 rounded-full bg-[#5A2632]/10 text-[#5A2632] text-[11px] font-semibold">
+                    Confirmada
+                  </span>
+                )}
+              </div>
+
+              {patient.nextSession ? (
+                <div className="p-5 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/30 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                  <div className="space-y-1">
+                    <h3 className="font-serif text-2xl font-normal text-[#17212B]">
+                      {patient.nextSession.date} às {patient.nextSession.time}
+                    </h3>
+                    <p className="text-xs text-[#17212B]/70">
+                      {patient.nextSession.type} • Duração: 50 minutos
+                    </p>
+                  </div>
+                  <a
+                    href={sessionRoomUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-5 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center shrink-0"
                   >
-                    <div>
-                      <span className="font-semibold block text-[#17212B]">
-                        Sessão de Psicoterapia ({item.date})
-                      </span>
-                      <span className="text-[#B8B0A7]">
-                        Modalidade: {item.value} • Status: {item.status}
+                    <Video className="w-3.5 h-3.5 mr-1.5" />
+                    Entrar na Sala
+                  </a>
+                </div>
+              ) : (
+                <div className="p-6 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <p className="text-sm text-[#17212B]/75">
+                    Você ainda não possui uma sessão marcada para os próximos
+                    dias.
+                  </p>
+                  <button
+                    onClick={() => setActiveTab("agendamento")}
+                    className="px-6 py-2.5 bg-[#5A2632] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shrink-0"
+                  >
+                    Escolher Horário
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Card Atalho de Mensagens Recentes */}
+            <div className="bg-white/90 backdrop-blur-md rounded-2xl p-7 border border-[#B8B0A7]/30 shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
+                  Mensagens & Orientações
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPatientSubTab("chat")}
+                  className="text-xs font-semibold text-[#5A2632] hover:underline"
+                >
+                  Abrir chat completo →
+                </button>
+              </div>
+
+              {myThreadMessages.length === 0 ? (
+                <p className="text-xs text-[#17212B]/65">
+                  Nenhuma mensagem trocada ainda. Use o chat caso precise enviar
+                  algum recado antes da sessão.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {myThreadMessages.slice(-2).map((m) => (
+                    <div
+                      key={m.id}
+                      className="p-4 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/20 text-xs flex justify-between items-start gap-4"
+                    >
+                      <div>
+                        <span className="font-semibold text-[#5A2632] block mb-0.5">
+                          {m.sender === "therapist" ? "Psicólogo Ronald" : "Você"}
+                        </span>
+                        <p className="text-[#17212B]/85">{m.text}</p>
+                      </div>
+                      <span className="text-[11px] text-[#17212B]/50 shrink-0">
+                        {m.time}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      className="inline-flex items-center text-[#5A2632] font-semibold hover:underline"
-                    >
-                      <Download className="w-3.5 h-3.5 mr-1" /> Recibo
-                    </button>
-                  </div>
-                ))}
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 space-y-6">
+            {/* Resumo de Histórico */}
+            <div className="bg-white/90 backdrop-blur-md rounded-2xl p-7 border border-[#B8B0A7]/30 shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
+                  Últimos Atendimentos
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPatientSubTab("sessoes")}
+                  className="text-xs font-semibold text-[#5A2632] hover:underline"
+                >
+                  Ver todos
+                </button>
               </div>
-            ) : (
-              <p className="text-xs text-[#17212B]/60">
-                Nenhum registro anterior encontrado.
+              {patient.history && patient.history.length > 0 ? (
+                <div className="space-y-2.5">
+                  {patient.history.slice(0, 3).map((item) => (
+                    <div
+                      key={item.id}
+                      className="p-3.5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 flex justify-between items-center text-xs"
+                    >
+                      <span className="font-medium text-[#17212B]">
+                        {item.date}
+                      </span>
+                      <span className="text-[#5A2632] font-semibold">
+                        {item.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-[#17212B]/65">
+                  Seus atendimentos e recibos ficarão reunidos aqui.
+                </p>
+              )}
+            </div>
+
+            {/* Card Autorreflexão */}
+            <div className="bg-[#17212B] text-[#F3EEE7] rounded-2xl p-7 shadow-md space-y-4">
+              <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-semibold block">
+                Autorreflexão
+              </span>
+              <h3 className="font-serif text-2xl font-normal">
+                Como você está neste momento?
+              </h3>
+              <p className="text-xs text-[#F3EEE7]/75 leading-relaxed">
+                Refaça o questionário de 20 itens quando quiser observar
+                mudanças nas suas áreas de vida.
               </p>
-            )}
+              <button
+                onClick={() => setActiveTab("questionario")}
+                className="px-5 py-2.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center"
+              >
+                Abrir Questionário
+                <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+              </button>
+            </div>
           </div>
         </div>
+      )}
 
-        <div className="space-y-8">
-          <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 border border-[#B8B0A7]/30 shadow-sm space-y-6">
-            <h3 className="font-serif text-xl font-normal text-[#17212B]">
-              Meus Cursos & Workbooks
-            </h3>
-            {patient.courses && patient.courses.length > 0 ? (
-              <div className="space-y-4">
-                {patient.courses.map((course) => (
-                  <div
-                    key={course.id}
-                    className="p-4 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/30 space-y-2"
-                  >
-                    <span className="text-xs font-semibold block text-[#17212B]">
-                      {course.title}
-                    </span>
-                    <div className="w-full bg-[#B8B0A7]/20 h-1.5 rounded-full overflow-hidden">
-                      <div
-                        className="bg-[#5A2632] h-full"
-                        style={{ width: `${course.progress}%` }}
-                      />
-                    </div>
-                    <div className="flex justify-between text-[11px] text-[#B8B0A7]">
-                      <span>{course.progress}% concluído</span>
-                      <span className="text-[#5A2632] font-semibold cursor-pointer">
-                        Acessar
-                      </span>
-                    </div>
-                  </div>
-                ))}
+      {/* ABA 2: CHAT DIRETO PARA A PACIENTE */}
+      {patientSubTab === "chat" && (
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-[#B8B0A7]/30 shadow-sm overflow-hidden flex flex-col min-h-[460px]">
+          <div className="px-6 py-4 border-b border-[#B8B0A7]/25 bg-[#F3EEE7]/35 flex justify-between items-center">
+            <div>
+              <span className="text-[10px] uppercase tracking-wider font-semibold text-[#5A2632] block">
+                Canal de Comunicação
+              </span>
+              <h2 className="font-serif text-2xl font-normal text-[#17212B]">
+                Conversa com Ronald
+              </h2>
+            </div>
+          </div>
+
+          <div className="p-6 space-y-3 flex-grow overflow-y-auto max-h-[340px] bg-[#F3EEE7]/15">
+            {myThreadMessages.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-2">
+                <MessageSquare className="w-8 h-8 text-[#5A2632]/40" />
+                <p className="text-xs text-[#17212B]/65 max-w-sm">
+                  Este é o seu espaço para enviar recados sobre horários,
+                  combinados ou reflexões entre sessões.
+                </p>
               </div>
             ) : (
-              <p className="text-xs text-[#17212B]/60">
-                Você ainda não possui cursos ativos.
-              </p>
+              myThreadMessages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`flex ${
+                    msg.sender === "patient" ? "justify-end" : "justify-start"
+                  }`}
+                >
+                  <div
+                    className={`max-w-[78%] px-4 py-3 rounded-2xl text-xs sm:text-sm space-y-1 shadow-sm ${
+                      msg.sender === "patient"
+                        ? "bg-[#5A2632] text-[#F3EEE7] rounded-br-sm"
+                        : "bg-[#F3EEE7] text-[#17212B] rounded-bl-sm"
+                    }`}
+                  >
+                    <p className="leading-relaxed">{msg.text}</p>
+                    <span
+                      className={`text-[10px] block text-right ${
+                        msg.sender === "patient"
+                          ? "text-[#F3EEE7]/75"
+                          : "text-[#17212B]/55"
+                      }`}
+                    >
+                      {msg.time}
+                    </span>
+                  </div>
+                </div>
+              ))
             )}
+          </div>
+
+          <form
+            onSubmit={handlePatientSendMessage}
+            className="p-4 border-t border-[#B8B0A7]/25 bg-white flex items-center gap-3"
+          >
+            <input
+              type="text"
+              value={patientChatInput}
+              onChange={(e) => setPatientChatInput(e.target.value)}
+              placeholder="Escreva sua mensagem..."
+              className="flex-grow px-4 py-3 rounded-full bg-[#F3EEE7]/60 border border-[#B8B0A7]/40 text-xs focus:outline-none focus:border-[#5A2632]"
+            />
+            <button
+              type="submit"
+              className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center shrink-0"
+            >
+              <Send className="w-3.5 h-3.5 mr-1.5" />
+              Enviar
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* ABA 3: SESSÕES & RECIBOS */}
+      {patientSubTab === "sessoes" && (
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-5">
+          <h2 className="font-serif text-2xl font-normal text-[#17212B]">
+            Histórico de Sessões & Recibos
+          </h2>
+          {patient.history && patient.history.length > 0 ? (
+            <div className="space-y-3">
+              {patient.history.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex justify-between items-center p-4 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 text-xs"
+                >
+                  <div>
+                    <span className="font-semibold block text-[#17212B]">
+                      Sessão de Psicoterapia ({item.date})
+                    </span>
+                    <span className="text-[#17212B]/65">
+                      Modalidade: {item.value} • Status: {item.status}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="inline-flex items-center text-[#5A2632] font-semibold hover:underline"
+                  >
+                    <Download className="w-3.5 h-3.5 mr-1" /> Recibo
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-[#17212B]/65">
+              Nenhum registro anterior encontrado.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* ABA 4: CURSOS & MATERIAIS */}
+      {patientSubTab === "cursos" && (
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <h2 className="font-serif text-2xl font-normal text-[#17212B]">
+              Meus Cursos & Workbooks
+            </h2>
             <button
               onClick={() => setActiveTab("cursos")}
-              className="w-full py-2.5 border border-[#5A2632] text-[#5A2632] text-xs uppercase tracking-wider font-semibold rounded-full hover:bg-[#5A2632] hover:text-[#F3EEE7] transition-all"
+              className="px-5 py-2 border border-[#5A2632] text-[#5A2632] text-xs uppercase tracking-wider font-semibold rounded-full hover:bg-[#5A2632] hover:text-[#F3EEE7] transition-all"
             >
-              Explorar Cursos
+              Explorar Catálogo
             </button>
           </div>
-
-          <div className="bg-[#F3EEE7]/70 p-6 rounded-2xl border border-[#B8B0A7]/30 space-y-4 text-center">
-            <h4 className="font-serif text-lg font-normal text-[#17212B]">
-              Precisa marcar um novo horário?
-            </h4>
-            <button
-              onClick={() => setActiveTab("agendamento")}
-              className="w-full py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shadow-sm"
-            >
-              Agendar Nova Consulta
-            </button>
-          </div>
+          {patient.courses && patient.courses.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {patient.courses.map((course) => (
+                <div
+                  key={course.id}
+                  className="p-5 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/30 space-y-2.5"
+                >
+                  <span className="text-sm font-semibold block text-[#17212B]">
+                    {course.title}
+                  </span>
+                  <div className="w-full bg-[#B8B0A7]/20 h-1.5 rounded-full overflow-hidden">
+                    <div
+                      className="bg-[#5A2632] h-full"
+                      style={{ width: `${course.progress}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-[11px] text-[#17212B]/65">
+                    <span>{course.progress}% concluído</span>
+                    <span className="text-[#5A2632] font-semibold cursor-pointer">
+                      Acessar conteúdo
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-[#17212B]/65">
+              Você ainda não possui cursos ou workbooks ativos.
+            </p>
+          )}
         </div>
-      </div>
+      )}
     </div>
   );
 }
 
-function PainelClinicoView({ onExit }) {
+function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
   const [session, setSession] = useState(null);
   const [isRecoveryMode, setIsRecoveryMode] = useState(() =>
     hasRecoveryTokenInUrl()
@@ -2012,29 +2426,25 @@ function PainelClinicoView({ onExit }) {
   const [authInfo, setAuthInfo] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Abas principais do painel
   const [panelTab, setPanelTab] = useState("agenda"); // agenda | pacientes | perfil | mensagens
   const [agendaMode, setAgendaMode] = useState("semana"); // semana | lista
   const [agendaSubTab, setAgendaSubTab] = useState("calendario"); // calendario | disponibilidade
   const [activeVideoCall, setActiveVideoCall] = useState(null);
   const [copiedRoomLink, setCopiedRoomLink] = useState(false);
 
-  // Pacientes
   const [patientFilter, setPatientFilter] = useState("todos");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedPatient, setSelectedPatient] = useState("");
   const [attentionMap, setAttentionMap] = useState({});
 
-  // Perfil & Prontuário (somente Visão Geral e Questionário Inicial)
   const [profileSubTab, setProfileSubTab] = useState("visao_geral"); // visao_geral | questionario
-  // Estrutura de notas por paciente: { [patientName]: { anamnesis: Note[], record: Note[], additionalNotes: Note[] } }
   const [notesByPatient, setNotesByPatient] = useState({});
   const [draftAnamnesis, setDraftAnamnesis] = useState("");
   const [draftRecord, setDraftRecord] = useState("");
   const [draftAdditional, setDraftAdditional] = useState("");
   const [recordStatusMsg, setRecordStatusMsg] = useState("");
 
-  // 2. Disponibilidade recorrente + exceções / bloqueios
+  // Disponibilidade recorrente + exceções
   const [recurringAvailability, setRecurringAvailability] = useState([
     { id: "rec-1", day: "Segunda-feira", start: "14:00", end: "17:00" },
     { id: "rec-2", day: "Terça-feira", start: "09:00", end: "12:00" },
@@ -2054,18 +2464,17 @@ function PainelClinicoView({ onExit }) {
       toTime: "22:00",
     },
   ]);
-  const [excType, setExcType] = useState("bloqueio"); // bloqueio | extra
+  const [excType, setExcType] = useState("bloqueio");
   const [excFromDate, setExcFromDate] = useState("");
   const [excFromTime, setExcFromTime] = useState("09:00");
   const [excToDate, setExcToDate] = useState("");
   const [excToTime, setExcToTime] = useState("18:00");
 
-  // 5. Chat clínico
-  const [chatFilter, setChatFilter] = useState("todas"); // todas | novas | agendadas
+  // Chat clínico
+  const [chatFilter, setChatFilter] = useState("todas");
   const [chatSearch, setChatSearch] = useState("");
   const [activeChatPatient, setActiveChatPatient] = useState("");
   const [chatInput, setChatInput] = useState("");
-  const [chatThreads, setChatThreads] = useState({});
 
   const [appointments, setAppointments] = useState([]);
   const [quizResponses, setQuizResponses] = useState([]);
@@ -2322,7 +2731,25 @@ function PainelClinicoView({ onExit }) {
     additionalNotes: [],
   };
 
-  // Adiciona nota datada em qualquer uma das 3 seções (Anamnese, Prontuário, Observações adicionais)
+  // Linha do tempo consolidada de todas as informações adicionadas ao prontuário do paciente
+  const consolidatedTimeline = React.useMemo(() => {
+    const all = [
+      ...(currentPatientNotes.anamnesis || []).map((n) => ({
+        ...n,
+        categoryLabel: "Anamnese",
+      })),
+      ...(currentPatientNotes.record || []).map((n) => ({
+        ...n,
+        categoryLabel: "Prontuário",
+      })),
+      ...(currentPatientNotes.additionalNotes || []).map((n) => ({
+        ...n,
+        categoryLabel: "Observações adicionais",
+      })),
+    ];
+    return all;
+  }, [currentPatientNotes]);
+
   const handleAddDatedNote = async (sectionKey, textValue, clearDraftFn) => {
     const cleanText = textValue.trim();
     if (!cleanText) return;
@@ -2371,7 +2798,6 @@ function PainelClinicoView({ onExit }) {
     }
   };
 
-  // 2. Handlers de Disponibilidade Recorrente e Exceções
   const handleAddRecurring = (e) => {
     e.preventDefault();
     if (!recStart || !recEnd) return;
@@ -2404,7 +2830,6 @@ function PainelClinicoView({ onExit }) {
     setExcToDate("");
   };
 
-  // 5. Chat: envia mensagem na conversa ativa
   const currentChatRecipient =
     activeChatPatient || activePatientObj.name || "";
 
@@ -2424,7 +2849,7 @@ function PainelClinicoView({ onExit }) {
       unread: false,
     };
 
-    setChatThreads((prev) => ({
+    updateChatThreads((prev) => ({
       ...prev,
       [currentChatRecipient]: [...(prev[currentChatRecipient] || []), msgObj],
     }));
@@ -2439,7 +2864,6 @@ function PainelClinicoView({ onExit }) {
     onExit();
   };
 
-  // Tela de Redefinição de Senha
   if (isRecoveryMode) {
     return (
       <div className="max-w-md mx-auto px-6 py-20">
@@ -2509,7 +2933,6 @@ function PainelClinicoView({ onExit }) {
     );
   }
 
-  // Tela de Login Profissional
   if (!session) {
     return (
       <div className="max-w-md mx-auto px-6 py-20">
@@ -2613,7 +3036,6 @@ function PainelClinicoView({ onExit }) {
     (a) => (a.patient_name || "").trim() === activePatientObj.name
   );
 
-  // Lista de contatos para o chat
   const chatContacts = patientDirectory
     .filter((p) => {
       const matchesName =
@@ -2689,7 +3111,6 @@ function PainelClinicoView({ onExit }) {
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-14 space-y-8">
-      {/* Cabeçalho do Painel */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#B8B0A7]/30 pb-6">
         <div>
           <span className="text-xs uppercase tracking-widest text-[#5A2632] font-semibold">
@@ -2708,7 +3129,7 @@ function PainelClinicoView({ onExit }) {
         </button>
       </div>
 
-      {/* Menu Principal do Painel */}
+      {/* Menu Principal */}
       <div className="flex flex-wrap gap-2 border-b border-[#B8B0A7]/30 pb-4">
         <button
           type="button"
@@ -2763,7 +3184,7 @@ function PainelClinicoView({ onExit }) {
         </button>
       </div>
 
-      {/* 1. AGENDA + 2. DISPONIBILIDADE RECORRENTE E EXCEÇÕES */}
+      {/* 1. AGENDA */}
       {panelTab === "agenda" && (
         <div className="space-y-6">
           <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-6">
@@ -2936,9 +3357,8 @@ function PainelClinicoView({ onExit }) {
                 </div>
               )
             ) : (
-              /* 2. DISPONIBILIDADE RECORRENTE E EXCEÇÕES/BLOQUEIOS */
               <div className="space-y-8">
-                {/* Bloco A: Disponibilidade recorrente */}
+                {/* Disponibilidade recorrente */}
                 <div className="p-6 rounded-2xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/30 space-y-5">
                   <div>
                     <h3 className="font-serif text-2xl font-normal text-[#17212B]">
@@ -3030,7 +3450,7 @@ function PainelClinicoView({ onExit }) {
                   </div>
                 </div>
 
-                {/* Bloco B: Exceções ou bloqueio de períodos */}
+                {/* Exceções ou bloqueio de períodos */}
                 <div className="p-6 rounded-2xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/30 space-y-5">
                   <div>
                     <h3 className="font-serif text-2xl font-normal text-[#17212B]">
@@ -3174,7 +3594,6 @@ function PainelClinicoView({ onExit }) {
             )}
           </div>
 
-          {/* Modal / Sala de Videochamada ao clicar na Agenda */}
           {activeVideoCall && (
             <div className="bg-[#17212B] text-[#F3EEE7] rounded-2xl p-6 sm:p-8 shadow-xl space-y-5">
               <div className="flex justify-between items-start gap-4">
@@ -3378,7 +3797,7 @@ function PainelClinicoView({ onExit }) {
         </div>
       )}
 
-      {/* 3 & 4. PERFIL & PRONTUÁRIO (sem criticidade, sem guia Detalhes, notas datadas e devolutiva completa) */}
+      {/* 3. PERFIL & PRONTUÁRIO */}
       {panelTab === "perfil" && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-8">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#B8B0A7]/20 pb-5">
@@ -3420,7 +3839,6 @@ function PainelClinicoView({ onExit }) {
             </div>
           </div>
 
-          {/* Somente Visão Geral e Questionário Inicial (guia Detalhes removida) */}
           <div className="flex gap-6 border-b border-[#B8B0A7]/20 text-xs font-semibold">
             {[
               { id: "visao_geral", label: "Visão Geral" },
@@ -3468,7 +3886,50 @@ function PainelClinicoView({ onExit }) {
                 </div>
               )}
 
-              {/* Prontuário com notas datadas para cada seção */}
+              {/* Resumo Consolidado para consulta rápida de todas as notas salvas */}
+              <div className="p-6 rounded-2xl bg-[#17212B] text-[#F3EEE7] space-y-4">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <span className="text-[10px] uppercase tracking-widest text-[#C49A9A] font-semibold block">
+                      Consulta Rápida
+                    </span>
+                    <h3 className="font-serif text-xl font-normal">
+                      Registros Clínicos Salvos ({consolidatedTimeline.length})
+                    </h3>
+                  </div>
+                </div>
+
+                {consolidatedTimeline.length === 0 ? (
+                  <p className="text-xs text-[#F3EEE7]/70">
+                    Nenhuma informação adicionada ainda. Preencha qualquer campo
+                    abaixo e clique em "Adicionar nota datada" para consultar
+                    aqui.
+                  </p>
+                ) : (
+                  <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
+                    {consolidatedTimeline.map((item) => (
+                      <div
+                        key={item.id}
+                        className="p-4 rounded-xl bg-white/10 border border-white/15 space-y-1.5 text-xs"
+                      >
+                        <div className="flex flex-wrap justify-between items-center gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#5A2632] text-[#F3EEE7] text-[10px] uppercase font-semibold">
+                            {item.categoryLabel}
+                          </span>
+                          <span className="text-[11px] text-[#C49A9A] font-medium">
+                            {item.timestamp} | {item.author}
+                          </span>
+                        </div>
+                        <p className="text-[#F3EEE7]/90 whitespace-pre-wrap leading-relaxed pt-1">
+                          {item.text}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Campos de adição de notas datadas */}
               <div className="space-y-6">
                 {[
                   {
@@ -3541,11 +4002,10 @@ function PainelClinicoView({ onExit }) {
                       </div>
                     </div>
 
-                    {/* Histórico datado de notas desta seção */}
                     {sec.entries.length > 0 && (
                       <div className="space-y-3 pt-3 border-t border-[#B8B0A7]/25">
                         <span className="text-[11px] uppercase tracking-wider font-semibold text-[#17212B]/60 block">
-                          Histórico ({sec.entries.length})
+                          Histórico de {sec.title} ({sec.entries.length})
                         </span>
                         {sec.entries.map((entry) => (
                           <div
@@ -3596,7 +4056,6 @@ function PainelClinicoView({ onExit }) {
             </div>
           )}
 
-          {/* Questionário Inicial com Devolutiva Completa e Complementos Clínicos */}
           {profileSubTab === "questionario" && (
             <div className="space-y-6">
               {patientQuizHistory.length === 0 ? (
@@ -3673,7 +4132,6 @@ function PainelClinicoView({ onExit }) {
                         </div>
                       )}
 
-                      {/* Complemento clínico: leitura por pilares e prioridades */}
                       {sortedAreas.length > 0 && (
                         <div className="space-y-3 pt-2">
                           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#17212B] block">
@@ -3710,7 +4168,6 @@ function PainelClinicoView({ onExit }) {
                         </div>
                       )}
 
-                      {/* Itens com maior pontuação (4 ou 5) para facilitar investigação clínica */}
                       {q.answers && (
                         <div className="space-y-2 pt-2">
                           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#17212B] block">
@@ -3744,10 +4201,9 @@ function PainelClinicoView({ onExit }) {
         </div>
       )}
 
-      {/* 5. MENSAGENS EM FORMATO DE CHAT */}
+      {/* 4. MENSAGENS EM FORMATO DE CHAT */}
       {panelTab === "mensagens" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 bg-white/90 backdrop-blur-md rounded-2xl border border-[#B8B0A7]/30 shadow-sm overflow-hidden min-h-[520px]">
-          {/* Coluna Esquerda: Lista de Conversas */}
           <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#B8B0A7]/25 p-5 flex flex-col gap-4 bg-[#F3EEE7]/35">
             <div className="flex items-center justify-between">
               <h2 className="font-serif text-2xl font-normal text-[#17212B]">
@@ -3851,11 +4307,9 @@ function PainelClinicoView({ onExit }) {
             </div>
           </div>
 
-          {/* Coluna Direita: Janela de Diálogo */}
           <div className="lg:col-span-8 flex flex-col justify-between">
             {currentChatRecipient ? (
               <>
-                {/* Topo da Conversa */}
                 <div className="px-6 py-4 border-b border-[#B8B0A7]/25 flex justify-between items-center bg-[#F3EEE7]/20">
                   <div>
                     <span className="text-[10px] uppercase tracking-wider font-semibold text-[#5A2632] block">
@@ -3877,7 +4331,6 @@ function PainelClinicoView({ onExit }) {
                   </button>
                 </div>
 
-                {/* Área de Balões */}
                 <div className="p-6 space-y-3 flex-grow overflow-y-auto max-h-[340px] bg-[#F3EEE7]/15">
                   {activeThreadMessages.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-2">
@@ -3920,7 +4373,6 @@ function PainelClinicoView({ onExit }) {
                   )}
                 </div>
 
-                {/* Campo de Envio */}
                 <form
                   onSubmit={handleSendChatMessage}
                   className="p-4 border-t border-[#B8B0A7]/25 bg-white flex items-center gap-3"
