@@ -1906,6 +1906,42 @@ function AreaPacienteView({
   const [patientSubTab, setPatientSubTab] = useState("visao_geral"); // visao_geral | chat | sessoes | cursos
   const [patientChatInput, setPatientChatInput] = useState("");
 
+  const firstName = getFirstName(patient.name);
+  const fullNameKey = (patient.name || "").trim();
+
+  const resolvedThreadKey =
+    (chatThreads[fullNameKey] ? fullNameKey : null) ||
+    Object.keys(chatThreads).find(
+      (k) => k.toLowerCase() === fullNameKey.toLowerCase()
+    ) ||
+    fullNameKey ||
+    firstName;
+
+  const myThreadMessages = chatThreads[resolvedThreadKey] || [];
+
+  const unreadForPatientCount = myThreadMessages.filter(
+    (m) => m.sender === "therapist" && m.unread
+  ).length;
+
+  const markPatientMessagesAsRead = () => {
+    if (unreadForPatientCount === 0) return;
+    updateChatThreads((prev) => {
+      const list = prev[resolvedThreadKey] || [];
+      return {
+        ...prev,
+        [resolvedThreadKey]: list.map((m) =>
+          m.sender === "therapist" && m.unread ? { ...m, unread: false } : m
+        ),
+      };
+    });
+  };
+
+  useEffect(() => {
+    if (patient.isLoggedIn && patientSubTab === "chat" && unreadForPatientCount > 0) {
+      markPatientMessagesAsRead();
+    }
+  }, [patient.isLoggedIn, patientSubTab, unreadForPatientCount]);
+
   useEffect(() => {
     if (!patient.isLoggedIn || !patient.email) return;
 
@@ -2418,43 +2454,6 @@ function AreaPacienteView({
     );
   }
 
-  const firstName = getFirstName(patient.name);
-  const fullNameKey = (patient.name || "").trim();
-
-  const resolvedThreadKey =
-    (chatThreads[fullNameKey] ? fullNameKey : null) ||
-    Object.keys(chatThreads).find(
-      (k) => k.toLowerCase() === fullNameKey.toLowerCase()
-    ) ||
-    fullNameKey ||
-    firstName;
-
-  const myThreadMessages = chatThreads[resolvedThreadKey] || [];
-
-  // Contador apenas de mensagens novas enviadas pelo psicólogo e ainda não lidas pelo paciente
-  const unreadForPatientCount = myThreadMessages.filter(
-    (m) => m.sender === "therapist" && m.unread
-  ).length;
-
-  const markPatientMessagesAsRead = () => {
-    if (unreadForPatientCount === 0) return;
-    updateChatThreads((prev) => {
-      const list = prev[resolvedThreadKey] || [];
-      return {
-        ...prev,
-        [resolvedThreadKey]: list.map((m) =>
-          m.sender === "therapist" && m.unread ? { ...m, unread: false } : m
-        ),
-      };
-    });
-  };
-
-  useEffect(() => {
-    if (patientSubTab === "chat" && unreadForPatientCount > 0) {
-      markPatientMessagesAsRead();
-    }
-  }, [patientSubTab, unreadForPatientCount]);
-
   const handlePatientSendMessage = (e) => {
     e.preventDefault();
     const text = patientChatInput.trim();
@@ -2467,7 +2466,7 @@ function AreaPacienteView({
         hour: "2-digit",
         minute: "2-digit",
       }),
-      unread: true, // nova mensagem não lida pelo psicólogo
+      unread: true,
     };
     updateChatThreads((prev) => ({
       ...prev,
@@ -2523,7 +2522,6 @@ function AreaPacienteView({
         </div>
       </div>
 
-      {/* Menu sem guia Próxima Sessão; contador em Mensagens apenas quando há não lidas */}
       <div className="flex flex-wrap gap-2 border-b border-[#B8B0A7]/30 pb-4">
         <button
           type="button"
@@ -2592,10 +2590,8 @@ function AreaPacienteView({
         </button>
       </div>
 
-      {/* VISÃO GERAL: CARD PRÓXIMA SESSÃO + CARD AUTORREFLEXÃO */}
       {patientSubTab === "visao_geral" && (
         <div className="space-y-6">
-          {/* Card Próxima Sessão na Visão Geral */}
           <div className="bg-white/90 backdrop-blur-md rounded-2xl p-7 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
@@ -2643,7 +2639,6 @@ function AreaPacienteView({
             )}
           </div>
 
-          {/* Card Autorreflexão */}
           <div className="bg-[#17212B] text-[#F3EEE7] rounded-2xl p-8 sm:p-10 shadow-lg space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div className="space-y-1">
@@ -2711,7 +2706,6 @@ function AreaPacienteView({
         </div>
       )}
 
-      {/* MENSAGENS */}
       {patientSubTab === "chat" && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-[#B8B0A7]/30 shadow-sm overflow-hidden flex flex-col min-h-[460px]">
           <div className="px-6 py-4 border-b border-[#B8B0A7]/25 bg-[#F3EEE7]/35">
@@ -2782,7 +2776,6 @@ function AreaPacienteView({
         </div>
       )}
 
-      {/* SESSÕES & RECIBOS */}
       {patientSubTab === "sessoes" && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-5">
           <h2 className="font-serif text-2xl font-normal text-[#17212B]">
@@ -2820,7 +2813,6 @@ function AreaPacienteView({
         </div>
       )}
 
-      {/* CURSOS & MATERIAIS */}
       {patientSubTab === "cursos" && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-6">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
