@@ -286,6 +286,7 @@ const FEEDBACK_MODELS = {
 
 const STORAGE_KEY = "oiro_patient_session";
 const CHAT_STORAGE_KEY = "oiro_clinical_chat_threads";
+const QUIZ_LOCAL_KEY = "oiro_local_quiz_responses";
 
 function loadStoredPatient() {
   try {
@@ -310,6 +311,25 @@ function loadStoredChats() {
 function saveStoredChats(threads) {
   try {
     localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(threads));
+  } catch {
+    // ignora erro de storage
+  }
+}
+
+function loadLocalQuizzes() {
+  try {
+    const raw = localStorage.getItem(QUIZ_LOCAL_KEY);
+    if (!raw) return [];
+    return JSON.parse(raw);
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalQuiz(entry) {
+  try {
+    const existing = loadLocalQuizzes();
+    localStorage.setItem(QUIZ_LOCAL_KEY, JSON.stringify([entry, ...existing]));
   } catch {
     // ignora erro de storage
   }
@@ -359,11 +379,11 @@ export default function App() {
         nextSession: null,
         history: [],
         courses: [],
+        latestQuizResult: null,
       }
     );
   });
 
-  // Estado compartilhado de conversas entre Painel Clínico e Área do Paciente
   const [chatThreads, setChatThreads] = useState(() => loadStoredChats());
 
   const updateChatThreads = (updater) => {
@@ -427,6 +447,10 @@ export default function App() {
     }
     if (tab === "questionario") {
       setQuizState("welcome");
+      if (patient.isLoggedIn) {
+        if (!respondentName && patient.name) setRespondentName(patient.name);
+        if (!respondentEmail && patient.email) setRespondentEmail(patient.email);
+      }
     }
     setActiveTab(tab);
   };
@@ -522,12 +546,41 @@ export default function App() {
 
   const handleFinishQuiz = async () => {
     const computed = calculateResults();
+    const finalName = (respondentName || patient.name || "").trim() || null;
+    const finalEmail = (respondentEmail || patient.email || "").trim() || null;
+
+    const quizRecord = {
+      id: `local-${Date.now()}`,
+      respondent_name: finalName,
+      respondent_email: finalEmail,
+      answers,
+      scores: computed.scores,
+      feedback_title: computed.feedback.title,
+      created_at: new Date().toISOString(),
+    };
+
+    saveLocalQuiz(quizRecord);
+
+    if (patient.isLoggedIn) {
+      setPatient((prev) => ({
+        ...prev,
+        latestQuizResult: {
+          title: computed.feedback.title,
+          tag: computed.feedback.tag,
+          summary: computed.feedback.summary,
+          reflection: computed.feedback.reflection,
+          action: computed.feedback.action,
+          createdAt: quizRecord.created_at,
+        },
+      }));
+    }
+
     if (supabase) {
       try {
         await supabase.from("quiz_responses").insert([
           {
-            respondent_name: respondentName.trim() || null,
-            respondent_email: respondentEmail.trim() || null,
+            respondent_name: finalName,
+            respondent_email: finalEmail,
             answers,
             scores: computed.scores,
             feedback_title: computed.feedback.title,
@@ -1815,16 +1868,49 @@ function AreaPacienteView({
 }) {
   const [emailInput, setEmailInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
-  const [patientSubTab, setPatientSubTab] = useState("visao_geral"); // visao_geral | chat | sessoes | cursos
+  const [patientSubTab, setPatientSubTab] = useState("visao_geral"); // visao_geral | proxima_sessao | chat | sessoes | cursos
   const [patientChatInput, setPatientChatInput] = useState("");
 
-  // Resolve o nome completo do paciente pelo e-mail no Supabase (evita exibir prefixo do e-mail)
   useEffect(() => {
-    if (!patient.isLoggedIn || !patient.email || !supabase) return;
+    if (!patient.isLoggedIn || !patient.email) return;
+
+    const cleanEmail = patient.email.trim().toLowerCase();
+
+    // Sincroniza também questionário local caso exista
+    const localQuizzes = loadLocalQuizzes().filter(
+      (q) =>
+        (q.respondent_email &&
+          q.respondent_email.trim().toLowerCase() === cleanEmail) ||
+        (q.respondent_name &&
+          patient.name &&
+          q.respondent_name.trim().toLowerCase() ===
+            patient.name.trim().toLowerCase())
+    );
+
+    if (localQuizzes.length > 0 && !patient.latestQuizResult) {
+      const latestLocal = localQuizzes[0];
+      const matchedModel = Object.values(FEEDBACK_MODELS).find(
+        (m) => m.title === latestLocal.feedback_title
+      );
+      if (matchedModel) {
+        setPatient((prev) => ({
+          ...prev,
+          latestQuizResult: {
+            title: matchedModel.title,
+            tag: matchedModel.tag,
+            summary: matchedModel.summary,
+            reflection: matchedModel.reflection,
+            action: matchedModel.action,
+            createdAt: latestLocal.created_at,
+          },
+        }));
+      }
+    }
+
+    if (!supabase) return;
 
     const syncPatientProfile = async () => {
       try {
-        const cleanEmail = patient.email.trim().toLowerCase();
         const [apptRes, quizRes] = await Promise.all([
           supabase
             .from("appointments")
@@ -1868,11 +1954,30 @@ function AreaPacienteView({
               }))
             : patient.history;
 
+        let latestQuiz = patient.latestQuizResult;
+        if (foundQuizzes.length > 0) {
+          const qTop = foundQuizzes[0];
+          const matchedModel = Object.values(FEEDBACK_MODELS).find(
+            (m) => m.title === qTop.feedback_title
+          );
+          if (matchedModel) {
+            latestQuiz = {
+              title: matchedModel.title,
+              tag: matchedModel.tag,
+              summary: matchedModel.summary,
+              reflection: matchedModel.reflection,
+              action: matchedModel.action,
+              createdAt: qTop.created_at,
+            };
+          }
+        }
+
         setPatient((prev) => ({
           ...prev,
           name: resolvedFullName || prev.name,
           nextSession: nextSess,
           history: syncedHistory,
+          latestQuizResult: latestQuiz,
         }));
       } catch {
         // mantém dados atuais
@@ -1981,7 +2086,6 @@ function AreaPacienteView({
   const firstName = getFirstName(patient.name);
   const fullNameKey = (patient.name || "").trim();
 
-  // Busca conversa pelo nome completo ou pelo primeiro nome
   const myThreadMessages =
     chatThreads[fullNameKey] ||
     Object.entries(chatThreads).find(
@@ -2019,15 +2123,14 @@ function AreaPacienteView({
         .replace(/[^a-z0-9]+/g, "-")}-${patient.nextSession.id || "sala"}`
     : "";
 
+  const quizInsight = patient.latestQuizResult;
+
   return (
     <div className="max-w-6xl mx-auto px-6 py-14 space-y-8">
-      {/* Cabeçalho limpo: apenas primeiro nome e sem linha de psicólogo responsável */}
+      {/* Cabeçalho apenas com "Olá, Nome" */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#B8B0A7]/30 pb-6">
         <div>
-          <span className="text-xs uppercase tracking-widest text-[#5A2632] font-semibold">
-            Área do Paciente
-          </span>
-          <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#17212B] mt-1">
+          <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#17212B]">
             Olá, {firstName}
           </h1>
         </div>
@@ -2049,6 +2152,7 @@ function AreaPacienteView({
                 nextSession: null,
                 history: [],
                 courses: [],
+                latestQuizResult: null,
               });
             }}
             className="px-4 py-2.5 border border-[#17212B]/25 rounded-full inline-flex items-center text-xs uppercase tracking-wider font-semibold text-[#17212B]/75 hover:text-[#5A2632] hover:border-[#5A2632]"
@@ -2059,10 +2163,11 @@ function AreaPacienteView({
         </div>
       </div>
 
-      {/* Navegação interna da Área do Paciente */}
-      <div className="flex flex-wrap gap-2">
+      {/* Menu de abas seguindo o modelo do Painel Clínico até o final */}
+      <div className="flex flex-wrap gap-2 border-b border-[#B8B0A7]/30 pb-4">
         {[
           { id: "visao_geral", label: "Visão Geral", icon: Compass },
+          { id: "proxima_sessao", label: "Próxima Sessão", icon: Video },
           {
             id: "chat",
             label: `Mensagens (${myThreadMessages.length})`,
@@ -2079,8 +2184,8 @@ function AreaPacienteView({
               onClick={() => setPatientSubTab(tab.id)}
               className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
                 patientSubTab === tab.id
-                  ? "bg-[#17212B] text-[#F3EEE7] shadow-sm"
-                  : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30 hover:border-[#17212B]"
+                  ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
+                  : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30"
               }`}
             >
               <IconComponent className="w-3.5 h-3.5 mr-2" />
@@ -2090,176 +2195,131 @@ function AreaPacienteView({
         })}
       </div>
 
-      {/* ABA 1: VISÃO GERAL */}
+      {/* ABA 1: VISÃO GERAL — APENAS O CARD DE AUTORREFLEXÃO COM FRASES DO QUESTIONÁRIO */}
       {patientSubTab === "visao_geral" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-7 space-y-6">
-            {/* Card Próxima Sessão */}
-            <div className="bg-white/90 backdrop-blur-md rounded-2xl p-7 border border-[#B8B0A7]/30 shadow-sm space-y-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
-                  Próxima Sessão
-                </span>
-                {patient.nextSession && (
-                  <span className="px-3 py-1 rounded-full bg-[#5A2632]/10 text-[#5A2632] text-[11px] font-semibold">
-                    Confirmada
-                  </span>
-                )}
-              </div>
-
-              {patient.nextSession ? (
-                <div className="p-5 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/30 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                  <div className="space-y-1">
-                    <h3 className="font-serif text-2xl font-normal text-[#17212B]">
-                      {patient.nextSession.date} às {patient.nextSession.time}
-                    </h3>
-                    <p className="text-xs text-[#17212B]/70">
-                      {patient.nextSession.type} • Duração: 50 minutos
-                    </p>
-                  </div>
-                  <a
-                    href={sessionRoomUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-5 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center shrink-0"
-                  >
-                    <Video className="w-3.5 h-3.5 mr-1.5" />
-                    Entrar na Sala
-                  </a>
-                </div>
-              ) : (
-                <div className="p-6 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <p className="text-sm text-[#17212B]/75">
-                    Você ainda não possui uma sessão marcada para os próximos
-                    dias.
-                  </p>
-                  <button
-                    onClick={() => setActiveTab("agendamento")}
-                    className="px-6 py-2.5 bg-[#5A2632] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shrink-0"
-                  >
-                    Escolher Horário
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Card Atalho de Mensagens Recentes */}
-            <div className="bg-white/90 backdrop-blur-md rounded-2xl p-7 border border-[#B8B0A7]/30 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
-                  Mensagens & Orientações
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPatientSubTab("chat")}
-                  className="text-xs font-semibold text-[#5A2632] hover:underline"
-                >
-                  Abrir chat completo →
-                </button>
-              </div>
-
-              {myThreadMessages.length === 0 ? (
-                <p className="text-xs text-[#17212B]/65">
-                  Nenhuma mensagem trocada ainda. Use o chat caso precise enviar
-                  algum recado antes da sessão.
-                </p>
-              ) : (
-                <div className="space-y-2.5">
-                  {myThreadMessages.slice(-2).map((m) => (
-                    <div
-                      key={m.id}
-                      className="p-4 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/20 text-xs flex justify-between items-start gap-4"
-                    >
-                      <div>
-                        <span className="font-semibold text-[#5A2632] block mb-0.5">
-                          {m.sender === "therapist" ? "Psicólogo Ronald" : "Você"}
-                        </span>
-                        <p className="text-[#17212B]/85">{m.text}</p>
-                      </div>
-                      <span className="text-[11px] text-[#17212B]/50 shrink-0">
-                        {m.time}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="lg:col-span-5 space-y-6">
-            {/* Resumo de Histórico */}
-            <div className="bg-white/90 backdrop-blur-md rounded-2xl p-7 border border-[#B8B0A7]/30 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
-                  Últimos Atendimentos
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPatientSubTab("sessoes")}
-                  className="text-xs font-semibold text-[#5A2632] hover:underline"
-                >
-                  Ver todos
-                </button>
-              </div>
-              {patient.history && patient.history.length > 0 ? (
-                <div className="space-y-2.5">
-                  {patient.history.slice(0, 3).map((item) => (
-                    <div
-                      key={item.id}
-                      className="p-3.5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 flex justify-between items-center text-xs"
-                    >
-                      <span className="font-medium text-[#17212B]">
-                        {item.date}
-                      </span>
-                      <span className="text-[#5A2632] font-semibold">
-                        {item.status}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-[#17212B]/65">
-                  Seus atendimentos e recibos ficarão reunidos aqui.
-                </p>
-              )}
-            </div>
-
-            {/* Card Autorreflexão */}
-            <div className="bg-[#17212B] text-[#F3EEE7] rounded-2xl p-7 shadow-md space-y-4">
+        <div className="bg-[#17212B] text-[#F3EEE7] rounded-2xl p-8 sm:p-10 shadow-lg space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div className="space-y-1">
               <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-semibold block">
                 Autorreflexão
               </span>
-              <h3 className="font-serif text-2xl font-normal">
-                Como você está neste momento?
-              </h3>
-              <p className="text-xs text-[#F3EEE7]/75 leading-relaxed">
-                Refaça o questionário de 20 itens quando quiser observar
-                mudanças nas suas áreas de vida.
-              </p>
-              <button
-                onClick={() => setActiveTab("questionario")}
-                className="px-5 py-2.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center"
-              >
-                Abrir Questionário
-                <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
-              </button>
+              <h2 className="font-serif text-2xl sm:text-3xl font-normal">
+                {quizInsight
+                  ? quizInsight.title
+                  : "Como você está neste momento?"}
+              </h2>
             </div>
+
+            {quizInsight?.tag && (
+              <span className="px-3.5 py-1.5 rounded-full bg-white/10 text-[#C49A9A] text-xs font-semibold">
+                {quizInsight.tag}
+              </span>
+            )}
+          </div>
+
+          {quizInsight ? (
+            <div className="space-y-5">
+              <p className="text-sm sm:text-base text-[#F3EEE7]/85 leading-relaxed">
+                {quizInsight.summary}
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-5 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#C49A9A] block">
+                    Pergunta do seu questionário
+                  </span>
+                  <p className="font-serif italic text-base sm:text-lg text-[#F3EEE7]">
+                    "{quizInsight.reflection}"
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#C49A9A] block">
+                    Sugestão para observar na semana
+                  </span>
+                  <p className="text-xs sm:text-sm text-[#F3EEE7]/85 leading-relaxed">
+                    {quizInsight.action}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-[#F3EEE7]/80 leading-relaxed max-w-2xl">
+              Responda ao questionário de 20 itens para receber uma devolutiva
+              sobre seus padrões atuais nos relacionamentos, na carreira e na
+              vida pessoal.
+            </p>
+          )}
+
+          <div className="pt-2">
+            <button
+              onClick={() => setActiveTab("questionario")}
+              className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center"
+            >
+              <RefreshCw className="w-3.5 h-3.5 mr-2" />
+              {quizInsight ? "Refazer Questionário" : "Responder Questionário"}
+            </button>
           </div>
         </div>
       )}
 
-      {/* ABA 2: CHAT DIRETO PARA A PACIENTE */}
+      {/* ABA 2: PRÓXIMA SESSÃO */}
+      {patientSubTab === "proxima_sessao" && (
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl p-7 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
+              Próxima Sessão
+            </span>
+            {patient.nextSession && (
+              <span className="px-3 py-1 rounded-full bg-[#5A2632]/10 text-[#5A2632] text-[11px] font-semibold">
+                Confirmada
+              </span>
+            )}
+          </div>
+
+          {patient.nextSession ? (
+            <div className="p-6 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/30 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div className="space-y-1">
+                <h3 className="font-serif text-2xl font-normal text-[#17212B]">
+                  {patient.nextSession.date} às {patient.nextSession.time}
+                </h3>
+                <p className="text-xs text-[#17212B]/70">
+                  {patient.nextSession.type} • Duração: 50 minutos
+                </p>
+              </div>
+              <a
+                href={sessionRoomUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center shrink-0"
+              >
+                <Video className="w-3.5 h-3.5 mr-1.5" />
+                Entrar na Sala
+              </a>
+            </div>
+          ) : (
+            <div className="p-6 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <p className="text-sm text-[#17212B]/75">
+                Você ainda não possui uma sessão marcada para os próximos dias.
+              </p>
+              <button
+                onClick={() => setActiveTab("agendamento")}
+                className="px-6 py-2.5 bg-[#5A2632] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shrink-0"
+              >
+                Escolher Horário
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ABA 3: MENSAGENS — APENAS TÍTULO "CONVERSA COM O RÔ" */}
       {patientSubTab === "chat" && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-[#B8B0A7]/30 shadow-sm overflow-hidden flex flex-col min-h-[460px]">
-          <div className="px-6 py-4 border-b border-[#B8B0A7]/25 bg-[#F3EEE7]/35 flex justify-between items-center">
-            <div>
-              <span className="text-[10px] uppercase tracking-wider font-semibold text-[#5A2632] block">
-                Canal de Comunicação
-              </span>
-              <h2 className="font-serif text-2xl font-normal text-[#17212B]">
-                Conversa com Ronald
-              </h2>
-            </div>
+          <div className="px-6 py-4 border-b border-[#B8B0A7]/25 bg-[#F3EEE7]/35">
+            <h2 className="font-serif text-2xl font-normal text-[#17212B]">
+              Conversa com o Rô
+            </h2>
           </div>
 
           <div className="p-6 space-y-3 flex-grow overflow-y-auto max-h-[340px] bg-[#F3EEE7]/15">
@@ -2267,8 +2327,8 @@ function AreaPacienteView({
               <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-2">
                 <MessageSquare className="w-8 h-8 text-[#5A2632]/40" />
                 <p className="text-xs text-[#17212B]/65 max-w-sm">
-                  Este é o seu espaço para enviar recados sobre horários,
-                  combinados ou reflexões entre sessões.
+                  Nenhuma mensagem ainda. Escreva abaixo sempre que precisar
+                  enviar um recado.
                 </p>
               </div>
             ) : (
@@ -2324,7 +2384,7 @@ function AreaPacienteView({
         </div>
       )}
 
-      {/* ABA 3: SESSÕES & RECIBOS */}
+      {/* ABA 4: SESSÕES & RECIBOS */}
       {patientSubTab === "sessoes" && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-5">
           <h2 className="font-serif text-2xl font-normal text-[#17212B]">
@@ -2362,7 +2422,7 @@ function AreaPacienteView({
         </div>
       )}
 
-      {/* ABA 4: CURSOS & MATERIAIS */}
+      {/* ABA 5: CURSOS & MATERIAIS */}
       {patientSubTab === "cursos" && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-6">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
@@ -2429,8 +2489,6 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
   const [panelTab, setPanelTab] = useState("agenda"); // agenda | pacientes | perfil | mensagens
   const [agendaMode, setAgendaMode] = useState("semana"); // semana | lista
   const [agendaSubTab, setAgendaSubTab] = useState("calendario"); // calendario | disponibilidade
-  const [activeVideoCall, setActiveVideoCall] = useState(null);
-  const [copiedRoomLink, setCopiedRoomLink] = useState(false);
 
   const [patientFilter, setPatientFilter] = useState("todos");
   const [searchTerm, setSearchTerm] = useState("");
@@ -2477,7 +2535,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
   const [chatInput, setChatInput] = useState("");
 
   const [appointments, setAppointments] = useState([]);
-  const [quizResponses, setQuizResponses] = useState([]);
+  const [quizResponses, setQuizResponses] = useState(() => loadLocalQuizzes());
 
   useEffect(() => {
     if (!supabase) return;
@@ -2524,7 +2582,10 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
       ]);
 
       if (apptRes.data) setAppointments(apptRes.data);
-      if (quizRes.data) setQuizResponses(quizRes.data);
+
+      const localQuizzes = loadLocalQuizzes();
+      const dbQuizzes = quizRes.data || [];
+      setQuizResponses([...dbQuizzes, ...localQuizzes]);
 
       if (notesRes.data && notesRes.data.length > 0) {
         const grouped = {};
@@ -2731,25 +2792,6 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
     additionalNotes: [],
   };
 
-  // Linha do tempo consolidada de todas as informações adicionadas ao prontuário do paciente
-  const consolidatedTimeline = React.useMemo(() => {
-    const all = [
-      ...(currentPatientNotes.anamnesis || []).map((n) => ({
-        ...n,
-        categoryLabel: "Anamnese",
-      })),
-      ...(currentPatientNotes.record || []).map((n) => ({
-        ...n,
-        categoryLabel: "Prontuário",
-      })),
-      ...(currentPatientNotes.additionalNotes || []).map((n) => ({
-        ...n,
-        categoryLabel: "Observações adicionais",
-      })),
-    ];
-    return all;
-  }, [currentPatientNotes]);
-
   const handleAddDatedNote = async (sectionKey, textValue, clearDraftFn) => {
     const cleanText = textValue.trim();
     if (!cleanText) return;
@@ -2862,6 +2904,16 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
     }
     setSession(null);
     onExit();
+  };
+
+  const openVideoRoomInNewTab = (appt) => {
+    const slug = (appt.patient_name || "sessao")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-");
+    const roomUrl = `https://meet.jit.si/oiro-psicologia-${slug}-${appt.id || "sala"}`;
+    window.open(roomUrl, "_blank", "noopener,noreferrer");
   };
 
   if (isRecoveryMode) {
@@ -3028,9 +3080,14 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
     return true;
   });
 
-  const patientQuizHistory = quizResponses.filter(
-    (q) => (q.respondent_name || "").trim() === activePatientObj.name
-  );
+  // Busca respostas do questionário tanto pelo nome quanto pelo e-mail do paciente ativo
+  const patientQuizHistory = quizResponses.filter((q) => {
+    const qName = (q.respondent_name || "").trim().toLowerCase();
+    const qEmail = (q.respondent_email || "").trim().toLowerCase();
+    const pName = activePatientObj.name.trim().toLowerCase();
+    const pEmail = (activePatientObj.email || "").trim().toLowerCase();
+    return (qName && qName === pName) || (pEmail && qEmail && qEmail === pEmail);
+  });
 
   const patientAppointments = appointments.filter(
     (a) => (a.patient_name || "").trim() === activePatientObj.name
@@ -3095,29 +3152,13 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
     return 3;
   };
 
-  const openVideoRoomForAppointment = (appt) => {
-    const slug = (appt.patient_name || "sessao")
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-");
-    const roomUrl = `https://meet.jit.si/oiro-psicologia-${slug}-${appt.id || "sala"}`;
-    setCopiedRoomLink(false);
-    setActiveVideoCall({
-      ...appt,
-      roomUrl,
-    });
-  };
-
   return (
     <div className="max-w-6xl mx-auto px-6 py-14 space-y-8">
+      {/* Título alterado para "Oi, Rô" sem o subtítulo "Ambiente Sigiloso..." */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#B8B0A7]/30 pb-6">
         <div>
-          <span className="text-xs uppercase tracking-widest text-[#5A2632] font-semibold">
-            Ambiente Sigiloso • Psicólogo Ronald (CRP 05/55133)
-          </span>
           <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#17212B]">
-            Painel Clínico
+            Oi, Rô
           </h1>
         </div>
         <button
@@ -3244,68 +3285,62 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
 
             {agendaSubTab === "calendario" ? (
               agendaMode === "semana" ? (
-                <div className="space-y-3">
-                  <p className="text-xs text-[#17212B]/60">
-                    Clique sobre qualquer sessão agendada para abrir a sala de
-                    videochamada.
-                  </p>
-                  <div className="overflow-x-auto">
-                    <div className="min-w-[680px] border border-[#B8B0A7]/30 rounded-xl overflow-hidden">
-                      <div className="grid grid-cols-8 bg-[#F3EEE7] text-xs font-semibold text-[#17212B] border-b border-[#B8B0A7]/30">
-                        <div className="p-3 border-r border-[#B8B0A7]/20">
-                          Hora
-                        </div>
-                        {weekColumns.map((col) => (
-                          <div
-                            key={col}
-                            className="p-3 text-center border-r last:border-r-0 border-[#B8B0A7]/20"
-                          >
-                            {col}
-                          </div>
-                        ))}
+                <div className="overflow-x-auto">
+                  <div className="min-w-[680px] border border-[#B8B0A7]/30 rounded-xl overflow-hidden">
+                    <div className="grid grid-cols-8 bg-[#F3EEE7] text-xs font-semibold text-[#17212B] border-b border-[#B8B0A7]/30">
+                      <div className="p-3 border-r border-[#B8B0A7]/20">
+                        Hora
                       </div>
-
-                      {hoursList.map((hour) => (
+                      {weekColumns.map((col) => (
                         <div
-                          key={hour}
-                          className="grid grid-cols-8 text-xs border-b last:border-b-0 border-[#B8B0A7]/20"
+                          key={col}
+                          className="p-3 text-center border-r last:border-r-0 border-[#B8B0A7]/20"
                         >
-                          <div className="p-2.5 text-[#17212B]/60 font-medium border-r border-[#B8B0A7]/20 bg-[#F3EEE7]/30">
-                            {hour}
-                          </div>
-                          {weekColumns.map((col, idx) => {
-                            const matched = appointments.filter(
-                              (appt) =>
-                                getDayIndex(appt.appointment_date) === idx &&
-                                (appt.appointment_time || "").startsWith(
-                                  hour.slice(0, 2)
-                                )
-                            );
-                            return (
-                              <div
-                                key={`${hour}-${col}`}
-                                className="p-1.5 min-h-[46px] border-r last:border-r-0 border-[#B8B0A7]/20"
-                              >
-                                {matched.map((m) => (
-                                  <button
-                                    type="button"
-                                    key={m.id}
-                                    onClick={() => openVideoRoomForAppointment(m)}
-                                    className="w-full text-left px-2 py-1.5 rounded-lg bg-[#5A2632] text-[#F3EEE7] text-[11px] font-medium hover:bg-[#461d27] transition-all flex items-center gap-1"
-                                  >
-                                    <Video className="w-3 h-3 shrink-0" />
-                                    <span className="truncate">
-                                      {m.appointment_time} •{" "}
-                                      {m.patient_name || "Paciente"}
-                                    </span>
-                                  </button>
-                                ))}
-                              </div>
-                            );
-                          })}
+                          {col}
                         </div>
                       ))}
                     </div>
+
+                    {hoursList.map((hour) => (
+                      <div
+                        key={hour}
+                        className="grid grid-cols-8 text-xs border-b last:border-b-0 border-[#B8B0A7]/20"
+                      >
+                        <div className="p-2.5 text-[#17212B]/60 font-medium border-r border-[#B8B0A7]/20 bg-[#F3EEE7]/30">
+                          {hour}
+                        </div>
+                        {weekColumns.map((col, idx) => {
+                          const matched = appointments.filter(
+                            (appt) =>
+                              getDayIndex(appt.appointment_date) === idx &&
+                              (appt.appointment_time || "").startsWith(
+                                hour.slice(0, 2)
+                              )
+                          );
+                          return (
+                            <div
+                              key={`${hour}-${col}`}
+                              className="p-1.5 min-h-[46px] border-r last:border-r-0 border-[#B8B0A7]/20"
+                            >
+                              {matched.map((m) => (
+                                <button
+                                  type="button"
+                                  key={m.id}
+                                  onClick={() => openVideoRoomInNewTab(m)}
+                                  className="w-full text-left px-2 py-1.5 rounded-lg bg-[#5A2632] text-[#F3EEE7] text-[11px] font-medium hover:bg-[#461d27] transition-all flex items-center gap-1"
+                                >
+                                  <Video className="w-3 h-3 shrink-0" />
+                                  <span className="truncate">
+                                    {m.appointment_time} •{" "}
+                                    {m.patient_name || "Paciente"}
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
                   </div>
                 </div>
               ) : (
@@ -3332,11 +3367,11 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => openVideoRoomForAppointment(appt)}
+                            onClick={() => openVideoRoomInNewTab(appt)}
                             className="px-4 py-2 rounded-full bg-[#5A2632] text-[#F3EEE7] font-semibold hover:bg-[#461d27] transition-all inline-flex items-center"
                           >
                             <Video className="w-3.5 h-3.5 mr-1.5" />
-                            Abrir sala de vídeo
+                            Entrar na videochamada
                           </button>
                           {appt.patient_name && (
                             <button
@@ -3593,83 +3628,6 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
               </div>
             )}
           </div>
-
-          {activeVideoCall && (
-            <div className="bg-[#17212B] text-[#F3EEE7] rounded-2xl p-6 sm:p-8 shadow-xl space-y-5">
-              <div className="flex justify-between items-start gap-4">
-                <div>
-                  <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-semibold block">
-                    Sala de Telepsicoterapia • CRP 05/55133
-                  </span>
-                  <h3 className="font-serif text-2xl font-normal">
-                    Sessão com {activeVideoCall.patient_name || "Paciente"}
-                  </h3>
-                  <p className="text-xs text-[#F3EEE7]/75 mt-1">
-                    {activeVideoCall.appointment_date} às{" "}
-                    {activeVideoCall.appointment_time}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveVideoCall(null)}
-                  className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#F3EEE7]"
-                  aria-label="Fechar sala"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="rounded-xl overflow-hidden border border-white/15 bg-black/40 aspect-video w-full">
-                <iframe
-                  title="Sala de Videochamada Oiro Psicologia"
-                  src={activeVideoCall.roomUrl}
-                  allow="camera; microphone; fullscreen; display-capture"
-                  className="w-full h-full min-h-[340px]"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <a
-                    href={activeVideoCall.roomUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-5 py-2.5 rounded-full bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold inline-flex items-center"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
-                    Abrir em nova janela
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(activeVideoCall.roomUrl);
-                      setCopiedRoomLink(true);
-                    }}
-                    className="px-4 py-2.5 rounded-full border border-white/25 text-xs font-semibold inline-flex items-center hover:bg-white/10"
-                  >
-                    <Copy className="w-3.5 h-3.5 mr-1.5" />
-                    {copiedRoomLink
-                      ? "Link copiado!"
-                      : "Copiar link para o paciente"}
-                  </button>
-                </div>
-
-                {activeVideoCall.patient_name && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedPatient(activeVideoCall.patient_name);
-                      setActiveVideoCall(null);
-                      setPanelTab("perfil");
-                    }}
-                    className="text-xs text-[#C49A9A] hover:underline font-semibold"
-                  >
-                    Abrir prontuário do paciente →
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -3886,50 +3844,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                 </div>
               )}
 
-              {/* Resumo Consolidado para consulta rápida de todas as notas salvas */}
-              <div className="p-6 rounded-2xl bg-[#17212B] text-[#F3EEE7] space-y-4">
-                <div className="flex justify-between items-center">
-                  <div>
-                    <span className="text-[10px] uppercase tracking-widest text-[#C49A9A] font-semibold block">
-                      Consulta Rápida
-                    </span>
-                    <h3 className="font-serif text-xl font-normal">
-                      Registros Clínicos Salvos ({consolidatedTimeline.length})
-                    </h3>
-                  </div>
-                </div>
-
-                {consolidatedTimeline.length === 0 ? (
-                  <p className="text-xs text-[#F3EEE7]/70">
-                    Nenhuma informação adicionada ainda. Preencha qualquer campo
-                    abaixo e clique em "Adicionar nota datada" para consultar
-                    aqui.
-                  </p>
-                ) : (
-                  <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
-                    {consolidatedTimeline.map((item) => (
-                      <div
-                        key={item.id}
-                        className="p-4 rounded-xl bg-white/10 border border-white/15 space-y-1.5 text-xs"
-                      >
-                        <div className="flex flex-wrap justify-between items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#5A2632] text-[#F3EEE7] text-[10px] uppercase font-semibold">
-                            {item.categoryLabel}
-                          </span>
-                          <span className="text-[11px] text-[#C49A9A] font-medium">
-                            {item.timestamp} | {item.author}
-                          </span>
-                        </div>
-                        <p className="text-[#F3EEE7]/90 whitespace-pre-wrap leading-relaxed pt-1">
-                          {item.text}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Campos de adição de notas datadas */}
+              {/* Campos de anotação com Histórico no tom azul (#17212B) abaixo de cada seção */}
               <div className="space-y-6">
                 {[
                   {
@@ -3962,7 +3877,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                 ].map((sec) => (
                   <div
                     key={sec.key}
-                    className="p-6 rounded-2xl bg-[#F3EEE7]/45 border border-[#B8B0A7]/30 space-y-4"
+                    className="p-6 rounded-2xl bg-[#F3EEE7]/45 border border-[#B8B0A7]/30 space-y-5"
                   >
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1">
                       <h3 className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
@@ -4002,26 +3917,36 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                       </div>
                     </div>
 
-                    {sec.entries.length > 0 && (
-                      <div className="space-y-3 pt-3 border-t border-[#B8B0A7]/25">
-                        <span className="text-[11px] uppercase tracking-wider font-semibold text-[#17212B]/60 block">
+                    {/* Histórico no tom de azul escuro (#17212B) abaixo da seção de anotação */}
+                    <div className="p-5 rounded-2xl bg-[#17212B] text-[#F3EEE7] space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[11px] uppercase tracking-wider font-semibold text-[#C49A9A]">
                           Histórico de {sec.title} ({sec.entries.length})
                         </span>
-                        {sec.entries.map((entry) => (
-                          <div
-                            key={entry.id}
-                            className="p-4 rounded-xl bg-white border border-[#B8B0A7]/25 space-y-1.5"
-                          >
-                            <span className="text-[11px] font-semibold text-[#5A2632] block">
-                              {entry.timestamp} | {entry.author}
-                            </span>
-                            <p className="text-xs sm:text-sm text-[#17212B]/85 whitespace-pre-wrap leading-relaxed">
-                              {entry.text}
-                            </p>
-                          </div>
-                        ))}
                       </div>
-                    )}
+
+                      {sec.entries.length === 0 ? (
+                        <p className="text-xs text-[#F3EEE7]/65">
+                          Nenhum registro adicionado nesta seção ainda.
+                        </p>
+                      ) : (
+                        <div className="space-y-2.5">
+                          {sec.entries.map((entry) => (
+                            <div
+                              key={entry.id}
+                              className="p-4 rounded-xl bg-white/10 border border-white/15 space-y-1.5"
+                            >
+                              <span className="text-[11px] font-semibold text-[#C49A9A] block">
+                                {entry.timestamp} | {entry.author}
+                              </span>
+                              <p className="text-xs sm:text-sm text-[#F3EEE7]/95 whitespace-pre-wrap leading-relaxed">
+                                {entry.text}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -4059,10 +3984,16 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
           {profileSubTab === "questionario" && (
             <div className="space-y-6">
               {patientQuizHistory.length === 0 ? (
-                <p className="text-xs text-[#17212B]/60">
-                  Nenhuma resposta do questionário "Como você está?" vinculada a{" "}
-                  {activePatientObj.name}.
-                </p>
+                <div className="p-6 rounded-2xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/30 space-y-2">
+                  <h3 className="font-serif text-xl font-normal text-[#17212B]">
+                    Questionário Inicial
+                  </h3>
+                  <p className="text-xs text-[#17212B]/70">
+                    Ainda não há respostas registradas no questionário "Como
+                    você está?" vinculadas ao nome ou e-mail de{" "}
+                    <strong>{activePatientObj.name}</strong>.
+                  </p>
+                </div>
               ) : (
                 patientQuizHistory.map((q) => {
                   const matchedFeedback =
@@ -4074,6 +4005,10 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                     ? Object.entries(q.scores).sort(
                         (a, b) => Number(b[1]) - Number(a[1])
                       )
+                    : [];
+
+                  const answeredQuestions = q.answers
+                    ? allQuestions.filter((item) => q.answers[item.id] != null)
                     : [];
 
                   return (
@@ -4168,15 +4103,19 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         </div>
                       )}
 
-                      {q.answers && (
+                      {answeredQuestions.length > 0 && (
                         <div className="space-y-2 pt-2">
                           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#17212B] block">
-                            Respostas marcadas com maior frequência (4 ou 5)
+                            Respostas completas do questionário (
+                            {answeredQuestions.length})
                           </span>
-                          <div className="space-y-2">
-                            {allQuestions
-                              .filter((item) => Number(q.answers[item.id]) >= 4)
-                              .map((item) => (
+                          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                            {answeredQuestions.map((item) => {
+                              const rawVal = Number(q.answers[item.id]);
+                              const labelObj = SCALE_OPTIONS.find(
+                                (o) => o.value === rawVal
+                              );
+                              return (
                                 <div
                                   key={item.id}
                                   className="p-3 rounded-xl bg-white border border-[#B8B0A7]/20 flex justify-between items-start gap-4 text-xs"
@@ -4185,10 +4124,12 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                                     {item.id}. {item.text}
                                   </span>
                                   <span className="px-2.5 py-0.5 rounded-full bg-[#5A2632]/10 text-[#5A2632] font-semibold shrink-0">
-                                    {q.answers[item.id]}/5
+                                    {rawVal}/5{" "}
+                                    {labelObj ? `(${labelObj.label})` : ""}
                                   </span>
                                 </div>
-                              ))}
+                              );
+                            })}
                           </div>
                         </div>
                       )}
