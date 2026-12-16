@@ -657,28 +657,29 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F3EEE7] text-[#17212B] font-sans selection:bg-[#5A2632] selection:text-[#F3EEE7]">
+    <div className="min-h-screen flex flex-col bg-[#F3EEE7] text-[#17212B] font-sans font-medium selection:bg-[#5A2632] selection:text-[#F3EEE7]">
       {/* Cabeçalho */}
-      <header className="sticky top-0 z-50 bg-[#F3EEE7]/90 backdrop-blur-md border-b border-[#B8B0A7]/30">
+      <header className="sticky top-0 z-50 bg-[#F3EEE7]/95 backdrop-blur-md border-b border-[#B8B0A7]/30">
         <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
           <button
             onClick={() => navigateTo("inicio")}
-            className="flex items-baseline space-x-2 text-left group"
+            className="flex items-center space-x-3 text-left group"
           >
-            <span className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#17212B]">
+            <span className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#17212B]">
               oiro
             </span>
-            <span className="text-[11px] uppercase tracking-[0.22em] text-[#5A2632] font-semibold">
+            <span className="h-4 w-[1px] bg-[#B8B0A7]/50" />
+            <span className="text-[11px] uppercase tracking-[0.22em] text-[#5A2632] font-bold">
               psicologia
             </span>
           </button>
 
-          <nav className="hidden md:flex items-center space-x-8 text-xs uppercase tracking-wider font-medium text-[#17212B]/80">
+          <nav className="hidden md:flex items-center space-x-7 text-xs font-semibold text-[#17212B]/85">
             <button
               onClick={() => navigateTo("inicio")}
               className={`transition-colors hover:text-[#5A2632] pb-1 border-b-2 ${
                 activeTab === "inicio"
-                  ? "border-[#5A2632] text-[#5A2632]"
+                  ? "border-[#5A2632] text-[#5A2632] font-bold"
                   : "border-transparent"
               }`}
             >
@@ -688,7 +689,7 @@ export default function App() {
               onClick={() => navigateTo("terapia")}
               className={`transition-colors hover:text-[#5A2632] pb-1 border-b-2 ${
                 activeTab === "terapia"
-                  ? "border-[#5A2632] text-[#5A2632]"
+                  ? "border-[#5A2632] text-[#5A2632] font-bold"
                   : "border-transparent"
               }`}
             >
@@ -698,7 +699,7 @@ export default function App() {
               onClick={() => navigateTo("questionario")}
               className={`transition-colors hover:text-[#5A2632] pb-1 border-b-2 ${
                 activeTab === "questionario"
-                  ? "border-[#5A2632] text-[#5A2632]"
+                  ? "border-[#5A2632] text-[#5A2632] font-bold"
                   : "border-transparent"
               }`}
             >
@@ -708,7 +709,7 @@ export default function App() {
               onClick={() => navigateTo("cursos")}
               className={`transition-colors hover:text-[#5A2632] pb-1 border-b-2 ${
                 activeTab === "cursos"
-                  ? "border-[#5A2632] text-[#5A2632]"
+                  ? "border-[#5A2632] text-[#5A2632] font-bold"
                   : "border-transparent"
               }`}
             >
@@ -718,7 +719,7 @@ export default function App() {
               onClick={() => navigateTo("sobre")}
               className={`transition-colors hover:text-[#5A2632] pb-1 border-b-2 ${
                 activeTab === "sobre"
-                  ? "border-[#5A2632] text-[#5A2632]"
+                  ? "border-[#5A2632] text-[#5A2632] font-bold"
                   : "border-transparent"
               }`}
             >
@@ -729,14 +730,14 @@ export default function App() {
           <div className="hidden md:flex items-center space-x-3">
             <button
               onClick={() => navigateTo("paciente")}
-              className="px-4 py-2 border border-[#17212B]/30 hover:bg-[#17212B] hover:text-[#F3EEE7] text-[#17212B] text-xs uppercase tracking-wider font-semibold rounded-full transition-all inline-flex items-center"
+              className="px-4 py-2.5 border border-[#17212B]/35 hover:bg-[#17212B] hover:text-[#F3EEE7] text-[#17212B] text-xs uppercase tracking-wider font-bold rounded-full transition-all inline-flex items-center"
             >
               <User className="w-3.5 h-3.5 mr-1.5" />
               Área do Paciente
             </button>
             <button
               onClick={() => navigateTo("agendamento")}
-              className="px-5 py-2.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full transition-all shadow-sm flex items-center"
+              className="px-5 py-2.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full transition-all shadow-sm flex items-center"
             >
               <Calendar className="w-3.5 h-3.5 mr-1.5" />
               Agendar Consulta
@@ -756,43 +757,43 @@ export default function App() {
           <div className="md:hidden absolute top-full left-0 w-full bg-[#F3EEE7] border-b border-[#B8B0A7]/30 px-6 py-6 space-y-4 shadow-lg">
             <button
               onClick={() => navigateTo("inicio")}
-              className="block text-sm uppercase tracking-wider font-medium text-[#17212B] py-2"
+              className="block text-sm font-bold text-[#17212B] py-2"
             >
               Início
             </button>
             <button
               onClick={() => navigateTo("terapia")}
-              className="block text-sm uppercase tracking-wider font-medium text-[#17212B] py-2"
+              className="block text-sm font-bold text-[#17212B] py-2"
             >
               Terapia Online
             </button>
             <button
               onClick={() => navigateTo("questionario")}
-              className="block text-sm uppercase tracking-wider font-medium text-[#17212B] py-2"
+              className="block text-sm font-bold text-[#17212B] py-2"
             >
               Questionário
             </button>
             <button
               onClick={() => navigateTo("cursos")}
-              className="block text-sm uppercase tracking-wider font-medium text-[#17212B] py-2"
+              className="block text-sm font-bold text-[#17212B] py-2"
             >
               Cursos
             </button>
             <button
               onClick={() => navigateTo("sobre")}
-              className="block text-sm uppercase tracking-wider font-medium text-[#17212B] py-2"
+              className="block text-sm font-bold text-[#17212B] py-2"
             >
               Sobre o Rô
             </button>
             <button
               onClick={() => navigateTo("paciente")}
-              className="w-full py-2.5 border border-[#17212B] text-[#17212B] text-xs uppercase tracking-wider font-semibold rounded-full"
+              className="w-full py-2.5 border border-[#17212B] text-[#17212B] text-xs uppercase tracking-wider font-bold rounded-full"
             >
               Área do Paciente
             </button>
             <button
               onClick={() => navigateTo("agendamento")}
-              className="w-full py-3 bg-[#5A2632] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full"
+              className="w-full py-3 bg-[#5A2632] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full"
             >
               Agendar Consulta
             </button>
@@ -856,23 +857,23 @@ export default function App() {
       <footer className="border-t border-[#B8B0A7]/30 bg-[#17212B] text-[#F3EEE7] py-12 px-6 mt-20">
         <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
           <div className="space-y-3 md:col-span-1">
-            <span className="font-serif text-2xl font-medium tracking-tight text-[#F3EEE7]">
+            <span className="font-serif text-2xl font-bold tracking-tight text-[#F3EEE7]">
               oiro
             </span>
-            <span className="text-xs uppercase tracking-widest text-[#C49A9A] block">
+            <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-bold block">
               psicologia
             </span>
-            <p className="text-xs text-[#F3EEE7]/70 leading-relaxed pt-2">
+            <p className="text-xs font-medium text-[#F3EEE7]/80 leading-relaxed pt-2">
               Um espaço para conversar sobre aquilo que normalmente fica difícil
               de colocar em palavras.
             </p>
           </div>
 
           <div>
-            <h4 className="text-xs uppercase tracking-wider font-semibold text-[#C49A9A] mb-4">
+            <h4 className="text-xs uppercase tracking-wider font-bold text-[#C49A9A] mb-4">
               Navegação Rápida
             </h4>
-            <ul className="space-y-2 text-xs text-[#F3EEE7]/80">
+            <ul className="space-y-2 text-xs font-semibold text-[#F3EEE7]/85">
               <li>
                 <button
                   onClick={() => navigateTo("inicio")}
@@ -917,10 +918,10 @@ export default function App() {
           </div>
 
           <div>
-            <h4 className="text-xs uppercase tracking-wider font-semibold text-[#C49A9A] mb-4">
+            <h4 className="text-xs uppercase tracking-wider font-bold text-[#C49A9A] mb-4">
               Atendimento Regulado
             </h4>
-            <ul className="space-y-2 text-xs text-[#F3EEE7]/80">
+            <ul className="space-y-2 text-xs font-medium text-[#F3EEE7]/85">
               <li>Psicoterapia Individual para Adultos</li>
               <li>Atendimento 100% Online (Brasil e Exterior)</li>
               <li>Resolução CFP nº 11/2018 (Telepsicoterapia)</li>
@@ -929,11 +930,13 @@ export default function App() {
           </div>
 
           <div>
-            <h4 className="text-xs uppercase tracking-wider font-semibold text-[#C49A9A] mb-4">
+            <h4 className="text-xs uppercase tracking-wider font-bold text-[#C49A9A] mb-4">
               Responsável Técnico
             </h4>
-            <p className="text-xs text-[#F3EEE7]/80 leading-relaxed">
-              Psicólogo Ronald — CRP 05/55133
+            <p className="text-xs font-medium text-[#F3EEE7]/85 leading-relaxed">
+              <strong className="font-bold text-[#F3EEE7]">
+                Psicólogo Ronald Pavoni — CRP 05/55133
+              </strong>
               <br />
               Atendimento clínico fundamentado na Análise do Comportamento e na
               Terapia de Aceitação e Compromisso (ACT).
@@ -941,10 +944,10 @@ export default function App() {
           </div>
         </div>
 
-        <div className="max-w-6xl mx-auto pt-8 border-t border-[#F3EEE7]/10 flex flex-col sm:flex-row justify-between items-center text-[11px] text-[#B8B0A7] gap-4">
+        <div className="max-w-6xl mx-auto pt-8 border-t border-[#F3EEE7]/10 flex flex-col sm:flex-row justify-between items-center text-[11px] font-medium text-[#B8B0A7] gap-4">
           <span>
-            © {new Date().getFullYear()} Oiro Psicologia. Todos os direitos
-            reservados.
+            © {new Date().getFullYear()} Oiro Psicologia — Ronald Pavoni. Todos
+            os direitos reservados.
           </span>
           <span>
             Em caso de crise aguda, ligue 188 (CVV) ou procure o serviço de
@@ -962,21 +965,33 @@ function HomeView({ setActiveTab }) {
       <section className="max-w-6xl mx-auto px-6 pt-16 pb-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
-            <span className="inline-block text-xs uppercase tracking-[0.2em] text-[#5A2632] font-semibold">
-              Psicoterapia Online • Adultos
-            </span>
-            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal text-[#17212B] leading-[1.12]">
-              Um espaço para conversar com clareza sobre o que importa.
+            <div className="inline-flex items-center space-x-2 bg-[#5A2632]/10 px-4 py-1.5 rounded-full">
+              <Sparkles className="w-3.5 h-3.5 text-[#5A2632]" />
+              <span className="text-[11px] uppercase tracking-[0.18em] text-[#5A2632] font-bold">
+                PSICOLOGIA HUMANA, DIRETA E CONTEMPORÂNEA
+              </span>
+            </div>
+
+            <h1 className="font-serif text-4xl sm:text-5xl lg:text-[56px] font-bold text-[#17212B] leading-[1.08] tracking-tight">
+              Oi, sou o Rô. Psicólogo.
             </h1>
-            <p className="text-base sm:text-lg text-[#17212B]/80 leading-relaxed max-w-xl">
-              Acompanhamento psicológico individual pautado na escuta atenta, na
-              compreensão dos seus padrões cotidianos e na construção de escolhas
-              coerentes com a vida que você deseja viver.
+
+            <p className="font-serif italic font-semibold text-xl sm:text-2xl text-[#5A2632] leading-snug max-w-xl">
+              Mas também a pessoa que conversa com você sobre aquilo que
+              normalmente fica difícil de colocar em palavras.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 pt-4">
+
+            <p className="text-sm sm:text-base font-medium text-[#17212B]/85 leading-relaxed max-w-xl">
+              Nem sempre é fácil entender o que está acontecendo com a gente. Às
+              vezes ajuda ter um lugar seguro e sem julgamentos para conversar
+              sobre suas relações, escolhas profissionais e a vida que você quer
+              construir.
+            </p>
+
+            <div className="flex flex-col sm:flex-row gap-4 pt-3">
               <button
                 onClick={() => setActiveTab("agendamento")}
-                className="inline-flex items-center justify-center px-8 py-4 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full transition-all shadow-md group"
+                className="inline-flex items-center justify-center px-8 py-4 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full transition-all shadow-md group"
               >
                 <Calendar className="w-4 h-4 mr-2" />
                 <span>Agendar Consulta Online</span>
@@ -984,7 +999,7 @@ function HomeView({ setActiveTab }) {
               </button>
               <button
                 onClick={() => setActiveTab("questionario")}
-                className="inline-flex items-center justify-center px-8 py-4 bg-white hover:bg-white/80 text-[#17212B] border border-[#B8B0A7]/40 text-xs uppercase tracking-wider font-semibold rounded-full transition-all"
+                className="inline-flex items-center justify-center px-8 py-4 bg-white hover:bg-white/80 text-[#17212B] border border-[#B8B0A7]/40 text-xs uppercase tracking-wider font-bold rounded-full transition-all"
               >
                 <span>Questionário Gratuito</span>
               </button>
@@ -992,22 +1007,19 @@ function HomeView({ setActiveTab }) {
           </div>
 
           <div className="lg:col-span-5">
-            <div className="bg-[#17212B] text-[#F3EEE7] p-8 sm:p-10 rounded-2xl shadow-xl relative overflow-hidden">
+            <div className="bg-[#17212B] text-[#F3EEE7] p-8 sm:p-10 rounded-3xl shadow-xl relative overflow-hidden">
               <div className="relative z-10 space-y-6">
-                <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-semibold block">
-                  O Propósito Oiro
-                </span>
-                <p className="font-serif text-xl sm:text-2xl italic leading-relaxed text-[#F3EEE7]">
+                <p className="font-serif text-xl sm:text-2xl italic font-bold leading-relaxed text-[#F3EEE7]">
                   "A psicologia não precisa de fórmulas prontas ou rótulos
                   distantes. Ela acontece na conversa genuína e na investigação
                   cuidadosa da nossa história."
                 </p>
-                <div className="pt-4 border-t border-[#F3EEE7]/20 flex items-center justify-between">
+                <div className="pt-5 border-t border-[#F3EEE7]/20 flex items-center justify-between">
                   <div>
-                    <span className="text-xs font-semibold block text-[#F3EEE7]">
+                    <span className="text-xs font-bold block text-[#F3EEE7]">
                       Psicólogo Ronald
                     </span>
-                    <span className="text-[11px] text-[#B8B0A7]">
+                    <span className="text-[11px] font-medium text-[#B8B0A7]">
                       CRP 05/55133 • Atendimento Adulto
                     </span>
                   </div>
@@ -1023,54 +1035,51 @@ function HomeView({ setActiveTab }) {
 
       <section className="max-w-6xl mx-auto px-6 py-12">
         <div className="text-center max-w-2xl mx-auto mb-12 space-y-3">
-          <span className="text-xs uppercase tracking-widest text-[#5A2632] font-semibold">
-            Os Três Pilares da Marca
-          </span>
-          <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#17212B]">
+          <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#17212B]">
             Onde focamos nossa atenção
           </h2>
-          <p className="text-sm text-[#17212B]/70">
+          <p className="text-sm font-medium text-[#17212B]/75">
             Acompanhamento voltado para as áreas mais recorrentes e
             transformadoras da vida adulta.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="bg-white/70 backdrop-blur-sm p-8 rounded-2xl border border-[#B8B0A7]/30 shadow-sm">
-            <div className="w-12 h-12 rounded-xl bg-[#5A2632]/10 text-[#5A2632] flex items-center justify-center mb-6">
+          <div className="bg-white/80 backdrop-blur-sm p-8 rounded-2xl border border-[#B8B0A7]/30 shadow-sm space-y-4">
+            <div className="w-12 h-12 rounded-xl bg-[#5A2632]/10 text-[#5A2632] flex items-center justify-center">
               <Heart className="w-6 h-6" />
             </div>
-            <h3 className="font-serif text-2xl font-normal text-[#17212B] mb-3">
+            <h3 className="font-serif text-2xl font-bold text-[#17212B]">
               Relacionamentos
             </h3>
-            <p className="text-sm text-[#17212B]/70 leading-relaxed">
+            <p className="text-sm font-medium text-[#17212B]/75 leading-relaxed">
               Compreender padrões de vínculo, conversas difíceis,
               estabelecimento de limites e intimidade nas relações
               significativas.
             </p>
           </div>
 
-          <div className="bg-white/70 backdrop-blur-sm p-8 rounded-2xl border border-[#B8B0A7]/30 shadow-sm">
-            <div className="w-12 h-12 rounded-xl bg-[#5A2632]/10 text-[#5A2632] flex items-center justify-center mb-6">
+          <div className="bg-white/80 backdrop-blur-sm p-8 rounded-2xl border border-[#B8B0A7]/30 shadow-sm space-y-4">
+            <div className="w-12 h-12 rounded-xl bg-[#5A2632]/10 text-[#5A2632] flex items-center justify-center">
               <Briefcase className="w-6 h-6" />
             </div>
-            <h3 className="font-serif text-2xl font-normal text-[#17212B] mb-3">
+            <h3 className="font-serif text-2xl font-bold text-[#17212B]">
               Carreira
             </h3>
-            <p className="text-sm text-[#17212B]/70 leading-relaxed">
+            <p className="text-sm font-medium text-[#17212B]/75 leading-relaxed">
               Transições profissionais, inseguranças, procrastinação, autonomia
               e critérios para escolhas alinhadas com seus valores.
             </p>
           </div>
 
-          <div className="bg-white/70 backdrop-blur-sm p-8 rounded-2xl border border-[#B8B0A7]/30 shadow-sm">
-            <div className="w-12 h-12 rounded-xl bg-[#5A2632]/10 text-[#5A2632] flex items-center justify-center mb-6">
+          <div className="bg-white/80 backdrop-blur-sm p-8 rounded-2xl border border-[#B8B0A7]/30 shadow-sm space-y-4">
+            <div className="w-12 h-12 rounded-xl bg-[#5A2632]/10 text-[#5A2632] flex items-center justify-center">
               <User className="w-6 h-6" />
             </div>
-            <h3 className="font-serif text-2xl font-normal text-[#17212B] mb-3">
+            <h3 className="font-serif text-2xl font-bold text-[#17212B]">
               Vida Pessoal
             </h3>
-            <p className="text-sm text-[#17212B]/70 leading-relaxed">
+            <p className="text-sm font-medium text-[#17212B]/75 leading-relaxed">
               Autoconhecimento, hábitos, autocuidado, identidade em contexto e
               clareza sobre o que realmente importa no seu dia a dia.
             </p>
@@ -1081,21 +1090,18 @@ function HomeView({ setActiveTab }) {
       <section className="max-w-6xl mx-auto px-6 py-8">
         <div className="bg-[#17212B] text-[#F3EEE7] rounded-3xl p-8 sm:p-12 relative overflow-hidden flex flex-col md:flex-row items-center justify-between">
           <div className="max-w-xl space-y-4 mb-8 md:mb-0 relative z-10">
-            <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-semibold block">
-              Agendamento Simplificado
-            </span>
-            <h2 className="font-serif text-3xl sm:text-4xl font-normal">
+            <h2 className="font-serif text-3xl sm:text-4xl font-bold">
               Sua consulta em poucos cliques
             </h2>
-            <p className="text-sm sm:text-base text-[#F3EEE7]/80 leading-relaxed">
-              Escolha seu horário na agenda oficial do Psicólogo Ronald, conclua
-              a triagem e acompanhe tudo pela sua Área do Paciente.
+            <p className="text-sm sm:text-base font-medium text-[#F3EEE7]/85 leading-relaxed">
+              Escolha seu horário na agenda e acompanhe tudo pela sua Área do
+              Paciente.
             </p>
           </div>
           <div className="relative z-10">
             <button
               onClick={() => setActiveTab("agendamento")}
-              className="px-8 py-4 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full transition-all shadow-md inline-flex items-center group"
+              className="px-8 py-4 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full transition-all shadow-md inline-flex items-center group"
             >
               <Calendar className="w-4 h-4 mr-2" />
               <span>Ver Horários Disponíveis</span>
@@ -1113,19 +1119,19 @@ function TerapiaView({ setActiveTab }) {
   return (
     <div className="max-w-4xl mx-auto px-6 py-16 space-y-12">
       <div className="space-y-4 text-center max-w-2xl mx-auto">
-        <span className="text-xs uppercase tracking-widest text-[#5A2632] font-semibold">
+        <span className="text-xs uppercase tracking-widest text-[#5A2632] font-bold">
           Serviço Principal
         </span>
-        <h1 className="font-serif text-4xl sm:text-5xl font-normal text-[#17212B]">
+        <h1 className="font-serif text-4xl sm:text-5xl font-bold text-[#17212B]">
           Psicoterapia Individual Online
         </h1>
-        <p className="font-serif italic text-lg text-[#5A2632]">
+        <p className="font-serif italic font-semibold text-lg text-[#5A2632]">
           Atendimento adulto conduzido pelo Psicólogo Ronald (CRP 05/55133).
         </p>
       </div>
 
-      <div className="bg-white/80 backdrop-blur-md rounded-2xl p-8 sm:p-12 border border-[#B8B0A7]/30 shadow-sm space-y-8">
-        <div className="space-y-4 text-sm sm:text-base text-[#17212B]/80 leading-relaxed">
+      <div className="bg-white/85 backdrop-blur-md rounded-2xl p-8 sm:p-12 border border-[#B8B0A7]/30 shadow-sm space-y-8">
+        <div className="space-y-4 text-sm sm:text-base font-medium text-[#17212B]/85 leading-relaxed">
           <p>
             A terapia pode ser um espaço para olhar com mais cuidado para
             situações que se repetem, escolhas que parecem difíceis e
@@ -1143,19 +1149,19 @@ function TerapiaView({ setActiveTab }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-6 border-t border-[#B8B0A7]/20">
           <div className="p-5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 space-y-2">
-            <h4 className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
+            <h4 className="text-xs uppercase tracking-wider font-bold text-[#5A2632]">
               Formato e Duração
             </h4>
-            <p className="text-xs text-[#17212B]/70 leading-relaxed">
+            <p className="text-xs font-medium text-[#17212B]/75 leading-relaxed">
               Sessões individuais semanais ou quinzenais (50 minutos de
               duração), via ambiente virtual seguro com criptografia.
             </p>
           </div>
           <div className="p-5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 space-y-2">
-            <h4 className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
+            <h4 className="text-xs uppercase tracking-wider font-bold text-[#5A2632]">
               Abordagem Científica
             </h4>
-            <p className="text-xs text-[#17212B]/70 leading-relaxed">
+            <p className="text-xs font-medium text-[#17212B]/75 leading-relaxed">
               Fundamentada na Análise do Comportamento e na Terapia de Aceitação
               e Compromisso (ACT), focada na promoção de flexibilidade
               psicológica.
@@ -1166,7 +1172,7 @@ function TerapiaView({ setActiveTab }) {
         <div className="pt-6 text-center">
           <button
             onClick={() => setActiveTab("agendamento")}
-            className="px-8 py-4 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full transition-all shadow-md inline-flex items-center group"
+            className="px-8 py-4 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full transition-all shadow-md inline-flex items-center group"
           >
             <Calendar className="w-4 h-4 mr-2" />
             <span>Agendar Primeira Sessão</span>
@@ -1205,24 +1211,24 @@ function QuestionarioView({
   return (
     <div className="max-w-3xl mx-auto px-6 py-16">
       {effectiveState === "welcome" && (
-        <div className="bg-white/80 backdrop-blur-md rounded-2xl p-8 sm:p-12 border border-[#B8B0A7]/30 shadow-sm space-y-8">
+        <div className="bg-white/85 backdrop-blur-md rounded-2xl p-8 sm:p-12 border border-[#B8B0A7]/30 shadow-sm space-y-8">
           <div className="inline-flex items-center space-x-2 bg-[#F3EEE7] px-3.5 py-1.5 rounded-full">
             <Sparkles className="w-3.5 h-3.5 text-[#5A2632]" />
-            <span className="text-xs uppercase tracking-wider text-[#5A2632] font-semibold">
+            <span className="text-xs uppercase tracking-wider text-[#5A2632] font-bold">
               Ferramenta Autoral de Autorreflexão
             </span>
           </div>
 
-          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-normal text-[#17212B] leading-tight">
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-[#17212B] leading-tight">
             Como você está?
           </h1>
 
-          <p className="font-serif italic text-lg sm:text-xl text-[#5A2632] leading-relaxed">
+          <p className="font-serif italic font-semibold text-lg sm:text-xl text-[#5A2632] leading-relaxed">
             Nem sempre é fácil perceber o que está acontecendo com a gente
             quando estamos no meio da situação.
           </p>
 
-          <p className="text-sm sm:text-base text-[#17212B]/80 leading-relaxed">
+          <p className="text-sm sm:text-base font-medium text-[#17212B]/85 leading-relaxed">
             Responda algumas perguntas sobre seu momento atual. No final, você
             recebe uma devolutiva para ajudar a observar quais áreas podem estar
             pedindo atenção e como você tem lidado com elas. Leva cerca de 3 a 4
@@ -1230,10 +1236,10 @@ function QuestionarioView({
           </p>
 
           <div className="p-5 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/20 space-y-2">
-            <h4 className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+            <h4 className="text-xs uppercase tracking-wider font-bold text-[#17212B]">
               Instruções de preenchimento
             </h4>
-            <p className="text-xs text-[#17212B]/70 leading-relaxed">
+            <p className="text-xs font-medium text-[#17212B]/75 leading-relaxed">
               Pense nas últimas 4 semanas. Não existem respostas certas ou
               erradas. Responda considerando o que tem acontecido de verdade, e
               não o que gostaria que acontecesse.
@@ -1242,7 +1248,7 @@ function QuestionarioView({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-[11px] uppercase tracking-wider font-semibold text-[#17212B]/70">
+              <label className="text-[11px] uppercase tracking-wider font-bold text-[#17212B]/80">
                 Seu nome (opcional)
               </label>
               <input
@@ -1250,11 +1256,11 @@ function QuestionarioView({
                 value={respondentName}
                 onChange={(e) => setRespondentName(e.target.value)}
                 placeholder="Como prefere ser chamado"
-                className="w-full px-4 py-2.5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                className="w-full px-4 py-2.5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-[11px] uppercase tracking-wider font-semibold text-[#17212B]/70">
+              <label className="text-[11px] uppercase tracking-wider font-bold text-[#17212B]/80">
                 Seu e-mail (opcional)
               </label>
               <input
@@ -1262,18 +1268,18 @@ function QuestionarioView({
                 value={respondentEmail}
                 onChange={(e) => setRespondentEmail(e.target.value)}
                 placeholder="voce@email.com"
-                className="w-full px-4 py-2.5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                className="w-full px-4 py-2.5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
               />
             </div>
           </div>
 
           <div className="pt-6 border-t border-[#B8B0A7]/20 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <span className="text-xs text-[#B8B0A7]">
+            <span className="text-xs font-semibold text-[#17212B]/60">
               20 itens • 1 pergunta por vez • 100% Sigiloso
             </span>
             <button
               onClick={() => setQuizState("quiz")}
-              className="px-8 py-4 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full transition-all shadow-md inline-flex items-center group"
+              className="px-8 py-4 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full transition-all shadow-md inline-flex items-center group"
             >
               <span>Começar o questionário</span>
               <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
@@ -1285,8 +1291,8 @@ function QuestionarioView({
       {effectiveState === "quiz" && currentQuestion && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-10 border border-[#B8B0A7]/30 shadow-sm space-y-8">
           <div>
-            <div className="flex justify-between items-center text-xs text-[#B8B0A7] mb-2 font-medium">
-              <span className="uppercase text-[#5A2632] font-semibold">
+            <div className="flex justify-between items-center text-xs text-[#17212B]/60 mb-2 font-bold">
+              <span className="uppercase text-[#5A2632]">
                 {currentBlock.title}
               </span>
               <span>
@@ -1304,7 +1310,7 @@ function QuestionarioView({
           </div>
 
           <div className="min-h-[120px] flex items-center">
-            <h3 className="font-serif text-xl sm:text-2xl font-normal text-[#17212B] leading-snug">
+            <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#17212B] leading-snug">
               "{currentQuestion.text}"
             </h3>
           </div>
@@ -1316,14 +1322,14 @@ function QuestionarioView({
                 <button
                   key={opt.value}
                   onClick={() => handleSelectAnswer(opt.value)}
-                  className={`w-full flex items-center p-4 rounded-xl border text-sm font-medium transition-all ${
+                  className={`w-full flex items-center p-4 rounded-xl border text-sm font-bold transition-all ${
                     isSelected
                       ? "bg-[#5A2632] text-[#F3EEE7] border-[#5A2632] shadow-sm"
                       : "bg-[#F3EEE7]/40 text-[#17212B] border-[#B8B0A7]/30 hover:border-[#C49A9A]"
                   }`}
                 >
                   <span
-                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs mr-4 font-semibold ${
+                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs mr-4 font-bold ${
                       isSelected
                         ? "bg-[#F3EEE7] text-[#5A2632]"
                         : "bg-white text-[#17212B] border border-[#B8B0A7]/40"
@@ -1340,7 +1346,7 @@ function QuestionarioView({
           <div className="pt-6 border-t border-[#B8B0A7]/20 flex justify-between items-center">
             <button
               onClick={handlePrev}
-              className="inline-flex items-center text-xs uppercase tracking-wider font-semibold text-[#17212B]/70 hover:text-[#17212B]"
+              className="inline-flex items-center text-xs uppercase tracking-wider font-bold text-[#17212B]/75 hover:text-[#17212B]"
             >
               <ArrowLeft className="w-4 h-4 mr-1.5" />
               Voltar
@@ -1349,7 +1355,7 @@ function QuestionarioView({
             <button
               onClick={handleNext}
               disabled={!answers[currentQuestion.id]}
-              className={`px-7 py-3.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
+              className={`px-7 py-3.5 rounded-full text-xs uppercase tracking-wider font-bold inline-flex items-center transition-all ${
                 answers[currentQuestion.id]
                   ? "bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] shadow-sm"
                   : "bg-[#B8B0A7]/30 text-[#17212B]/40 cursor-not-allowed"
@@ -1370,19 +1376,19 @@ function QuestionarioView({
         <div className="space-y-8">
           <div className="bg-white/90 backdrop-blur-md rounded-2xl p-8 sm:p-12 border border-[#B8B0A7]/30 shadow-sm space-y-8">
             <div className="space-y-3">
-              <span className="inline-block text-xs uppercase tracking-wider font-semibold text-[#5A2632] bg-[#5A2632]/10 px-3.5 py-1.5 rounded-full">
+              <span className="inline-block text-xs uppercase tracking-wider font-bold text-[#5A2632] bg-[#5A2632]/10 px-3.5 py-1.5 rounded-full">
                 {currentFeedback.tag}
               </span>
-              <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#17212B]">
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#17212B]">
                 {currentFeedback.title}
               </h2>
-              <p className="text-sm sm:text-base text-[#17212B]/80 leading-relaxed">
+              <p className="text-sm sm:text-base font-medium text-[#17212B]/85 leading-relaxed">
                 {currentFeedback.summary}
               </p>
             </div>
 
             <div className="space-y-4 pt-6 border-t border-[#B8B0A7]/20">
-              <h3 className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+              <h3 className="text-xs uppercase tracking-wider font-bold text-[#17212B]">
                 Leitura por Área (Intensidade de Atenção: 1 a 5)
               </h3>
               <div className="space-y-3">
@@ -1393,7 +1399,7 @@ function QuestionarioView({
                       key={block.id}
                       className="flex items-center gap-4 text-xs"
                     >
-                      <span className="w-44 font-medium text-[#17212B]">
+                      <span className="w-44 font-bold text-[#17212B]">
                         {block.title}
                       </span>
                       <div className="flex-grow bg-[#F3EEE7] h-2 rounded-full overflow-hidden">
@@ -1402,7 +1408,7 @@ function QuestionarioView({
                           style={{ width: `${(score / 5) * 100}%` }}
                         />
                       </div>
-                      <span className="w-8 text-right font-semibold text-[#5A2632]">
+                      <span className="w-8 text-right font-bold text-[#5A2632]">
                         {score.toFixed(1)}
                       </span>
                     </div>
@@ -1413,35 +1419,35 @@ function QuestionarioView({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6">
               <div className="bg-[#F3EEE7]/50 p-6 rounded-xl border border-[#B8B0A7]/20">
-                <h3 className="text-xs uppercase font-semibold text-[#5A2632] tracking-wider mb-2">
+                <h3 className="text-xs uppercase font-bold text-[#5A2632] tracking-wider mb-2">
                   Padrão para observar
                 </h3>
-                <p className="text-xs sm:text-sm text-[#17212B]/80 leading-relaxed">
+                <p className="text-xs sm:text-sm font-medium text-[#17212B]/85 leading-relaxed">
                   {currentFeedback.pattern}
                 </p>
               </div>
               <div className="bg-[#F3EEE7]/50 p-6 rounded-xl border border-[#B8B0A7]/20">
-                <h3 className="text-xs uppercase font-semibold text-[#5A2632] tracking-wider mb-2">
+                <h3 className="text-xs uppercase font-bold text-[#5A2632] tracking-wider mb-2">
                   Próximo passo
                 </h3>
-                <p className="text-xs sm:text-sm text-[#17212B]/80 leading-relaxed">
+                <p className="text-xs sm:text-sm font-medium text-[#17212B]/85 leading-relaxed">
                   {currentFeedback.action}
                 </p>
               </div>
             </div>
 
             <div className="bg-[#F3EEE7]/50 p-6 rounded-xl border border-[#B8B0A7]/20">
-              <h3 className="text-xs uppercase font-semibold text-[#5A2632] tracking-wider mb-2">
+              <h3 className="text-xs uppercase font-bold text-[#5A2632] tracking-wider mb-2">
                 Convite à reflexão
               </h3>
-              <p className="font-serif italic text-base sm:text-lg text-[#17212B]">
+              <p className="font-serif italic font-semibold text-base sm:text-lg text-[#17212B]">
                 "{currentFeedback.reflection}"
               </p>
             </div>
 
             <div className="p-4 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/20 flex items-start gap-3">
               <AlertCircle className="w-4 h-4 text-[#5A2632] shrink-0 mt-0.5" />
-              <p className="text-xs text-[#17212B]/70 leading-relaxed">
+              <p className="text-xs font-medium text-[#17212B]/75 leading-relaxed">
                 Este questionário é um instrumento educativo de autorreflexão
                 baseado em conceitos da ACT e Análise do Comportamento. Não
                 constitui diagnóstico clínico nem substitui avaliação
@@ -1452,19 +1458,19 @@ function QuestionarioView({
 
           <div className="bg-[#17212B] text-[#F3EEE7] rounded-2xl p-8 sm:p-10 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-6">
             <div className="space-y-2">
-              <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-semibold">
+              <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-bold">
                 Quer conversar sobre o resultado?
               </span>
-              <h3 className="font-serif text-2xl font-normal">
+              <h3 className="font-serif text-2xl font-bold">
                 Agende sua consulta com o Psicólogo Ronald
               </h3>
-              <p className="text-xs sm:text-sm text-[#F3EEE7]/80">
+              <p className="text-xs sm:text-sm font-medium text-[#F3EEE7]/85">
                 Escolha o melhor dia e horário para iniciar seu acompanhamento.
               </p>
             </div>
             <button
               onClick={() => setActiveTab("agendamento")}
-              className="px-6 py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full whitespace-nowrap flex items-center"
+              className="px-6 py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full whitespace-nowrap flex items-center"
             >
               <Calendar className="w-4 h-4 mr-2" />
               Agendar Consulta Agora
@@ -1474,13 +1480,13 @@ function QuestionarioView({
           <div className="flex justify-between pt-4">
             <button
               onClick={restartQuiz}
-              className="inline-flex items-center text-xs font-medium text-[#17212B]/70 hover:text-[#17212B]"
+              className="inline-flex items-center text-xs font-bold text-[#17212B]/75 hover:text-[#17212B]"
             >
               <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Refazer questionário
             </button>
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center text-xs font-medium text-[#17212B]/70 hover:text-[#17212B]"
+              className="inline-flex items-center text-xs font-bold text-[#17212B]/75 hover:text-[#17212B]"
             >
               Imprimir resultado
             </button>
@@ -1508,32 +1514,32 @@ function CursosView({ setActiveTab, setPatient }) {
   return (
     <div className="max-w-5xl mx-auto px-6 py-16 space-y-12">
       <div className="text-center max-w-2xl mx-auto space-y-4">
-        <span className="text-xs uppercase tracking-widest text-[#5A2632] font-semibold">
+        <span className="text-xs uppercase tracking-widest text-[#5A2632] font-bold">
           Produtos Digitais
         </span>
-        <h1 className="font-serif text-4xl sm:text-5xl font-normal text-[#17212B]">
+        <h1 className="font-serif text-4xl sm:text-5xl font-bold text-[#17212B]">
           Cursos e Workbooks
         </h1>
-        <p className="font-serif italic text-lg text-[#5A2632]">
+        <p className="font-serif italic font-semibold text-lg text-[#5A2632]">
           Materiais assíncronos para explorar temas específicos no seu ritmo.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="bg-white/80 backdrop-blur-md rounded-2xl p-8 border border-[#B8B0A7]/30 shadow-sm space-y-6 flex flex-col justify-between">
+        <div className="bg-white/85 backdrop-blur-md rounded-2xl p-8 border border-[#B8B0A7]/30 shadow-sm space-y-6 flex flex-col justify-between">
           <div className="space-y-4">
-            <span className="text-xs uppercase font-semibold text-[#5A2632] bg-[#5A2632]/10 px-3 py-1 rounded-full">
+            <span className="text-xs uppercase font-bold text-[#5A2632] bg-[#5A2632]/10 px-3 py-1 rounded-full">
               Pilar Relacionamentos
             </span>
-            <h3 className="font-serif text-2xl sm:text-3xl font-normal text-[#17212B]">
+            <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#17212B]">
               Relações: Conversas, Limites e Padrões
             </h3>
-            <p className="text-sm text-[#17212B]/80 leading-relaxed">
+            <p className="text-sm font-medium text-[#17212B]/80 leading-relaxed">
               Compreenda os padrões comuns nas relações e pratique formas mais
               claras de comunicação assertiva e estabelecimento de limites
               saudáveis.
             </p>
-            <ul className="space-y-2 text-xs text-[#17212B]/70 pt-2">
+            <ul className="space-y-2 text-xs font-semibold text-[#17212B]/75 pt-2">
               <li className="flex items-center">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#5A2632] mr-2" /> 5
                 Módulos práticos em vídeo
@@ -1549,33 +1555,33 @@ function CursosView({ setActiveTab, setPatient }) {
             </ul>
           </div>
           <div className="pt-6 border-t border-[#B8B0A7]/20 flex items-center justify-between">
-            <span className="font-serif text-2xl font-medium text-[#17212B]">
+            <span className="font-serif text-2xl font-bold text-[#17212B]">
               R$ 197
             </span>
             <button
               onClick={() =>
                 handleAccessCourse("Relações: Conversas, Limites e Padrões")
               }
-              className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full transition-all shadow-sm"
+              className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full transition-all shadow-sm"
             >
               Adquirir Acesso
             </button>
           </div>
         </div>
 
-        <div className="bg-white/80 backdrop-blur-md rounded-2xl p-8 border border-[#B8B0A7]/30 shadow-sm space-y-6 flex flex-col justify-between">
+        <div className="bg-white/85 backdrop-blur-md rounded-2xl p-8 border border-[#B8B0A7]/30 shadow-sm space-y-6 flex flex-col justify-between">
           <div className="space-y-4">
-            <span className="text-xs uppercase font-semibold text-[#5A2632] bg-[#5A2632]/10 px-3 py-1 rounded-full">
+            <span className="text-xs uppercase font-bold text-[#5A2632] bg-[#5A2632]/10 px-3 py-1 rounded-full">
               Pilar Carreira
             </span>
-            <h3 className="font-serif text-2xl sm:text-3xl font-normal text-[#17212B]">
+            <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#17212B]">
               Carreira: Escolhas em Meio à Incerteza
             </h3>
-            <p className="text-sm text-[#17212B]/80 leading-relaxed">
+            <p className="text-sm font-medium text-[#17212B]/80 leading-relaxed">
               Organize suas escolhas profissionais, lide com o medo da falha e
               transforme reflexão em pequenos experimentos práticos de ação.
             </p>
-            <ul className="space-y-2 text-xs text-[#17212B]/70 pt-2">
+            <ul className="space-y-2 text-xs font-semibold text-[#17212B]/75 pt-2">
               <li className="flex items-center">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#5A2632] mr-2" />{" "}
                 Roteiro passo a passo para transições
@@ -1591,14 +1597,14 @@ function CursosView({ setActiveTab, setPatient }) {
             </ul>
           </div>
           <div className="pt-6 border-t border-[#B8B0A7]/20 flex items-center justify-between">
-            <span className="font-serif text-2xl font-medium text-[#17212B]">
+            <span className="font-serif text-2xl font-bold text-[#17212B]">
               R$ 197
             </span>
             <button
               onClick={() =>
                 handleAccessCourse("Carreira: Escolhas em Meio à Incerteza")
               }
-              className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full transition-all shadow-sm"
+              className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full transition-all shadow-sm"
             >
               Adquirir Acesso
             </button>
@@ -1613,19 +1619,19 @@ function SobreView({ setActiveTab }) {
   return (
     <div className="max-w-4xl mx-auto px-6 py-16 space-y-12">
       <div className="text-center max-w-2xl mx-auto space-y-4">
-        <span className="text-xs uppercase tracking-widest text-[#5A2632] font-semibold">
+        <span className="text-xs uppercase tracking-widest text-[#5A2632] font-bold">
           Sobre o Psicólogo
         </span>
-        <h1 className="font-serif text-4xl sm:text-5xl font-normal text-[#17212B]">
-          Ronald • CRP 05/55133
+        <h1 className="font-serif text-4xl sm:text-5xl font-bold text-[#17212B]">
+          Ronald Pavoni • CRP 05/55133
         </h1>
-        <p className="font-serif italic text-lg text-[#5A2632]">
+        <p className="font-serif italic font-semibold text-lg text-[#5A2632]">
           Psicologia clínica com rigor técnico, escuta próxima e linguagem
           acessível.
         </p>
       </div>
 
-      <div className="bg-white/80 backdrop-blur-md rounded-2xl p-8 sm:p-12 border border-[#B8B0A7]/30 shadow-sm space-y-6 text-sm sm:text-base text-[#17212B]/80 leading-relaxed">
+      <div className="bg-white/85 backdrop-blur-md rounded-2xl p-8 sm:p-12 border border-[#B8B0A7]/30 shadow-sm space-y-6 text-sm sm:text-base font-medium text-[#17212B]/85 leading-relaxed">
         <p>
           A Oiro Psicologia nasceu do desejo de oferecer um espaço clínico
           sério, acolhedor e livre de jargões distantes. No atendimento online,
@@ -1643,7 +1649,7 @@ function SobreView({ setActiveTab }) {
         <div className="pt-4">
           <button
             onClick={() => setActiveTab("agendamento")}
-            className="px-8 py-4 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full transition-all shadow-md inline-flex items-center"
+            className="px-8 py-4 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full transition-all shadow-md inline-flex items-center"
           >
             <Calendar className="w-4 h-4 mr-2" />
             Agendar Conversa Inicial
@@ -1723,17 +1729,17 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
           <div className="w-14 h-14 rounded-full bg-[#5A2632]/10 text-[#5A2632] flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-8 h-8" />
           </div>
-          <h2 className="font-serif text-3xl font-normal text-[#17212B]">
+          <h2 className="font-serif text-3xl font-bold text-[#17212B]">
             Solicitação Registrada
           </h2>
-          <p className="text-sm text-[#17212B]/80 leading-relaxed">
+          <p className="text-sm font-medium text-[#17212B]/85 leading-relaxed">
             Seu horário ({selectedDay} às {selectedTime}) foi registrado para{" "}
             <strong>{patientName}</strong>. Você já pode acompanhar os detalhes
             na Área do Paciente.
           </p>
           <button
             onClick={() => setActiveTab("paciente")}
-            className="px-8 py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full"
+            className="px-8 py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full"
           >
             Ir para a Área do Paciente
           </button>
@@ -1744,9 +1750,8 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
 
   return (
     <div className="max-w-4xl mx-auto px-6 py-16 space-y-10">
-      {/* Apenas o título "Agendar Consulta" */}
       <div className="text-center max-w-2xl mx-auto">
-        <h1 className="font-serif text-4xl font-normal text-[#17212B]">
+        <h1 className="font-serif text-4xl font-bold text-[#17212B]">
           Agendar Consulta
         </h1>
       </div>
@@ -1756,7 +1761,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
         className="bg-white/90 backdrop-blur-md rounded-2xl p-8 sm:p-10 border border-[#B8B0A7]/30 shadow-sm space-y-8"
       >
         <div className="space-y-3">
-          <label className="text-xs uppercase tracking-wider font-semibold text-[#5A2632] block">
+          <label className="text-xs uppercase tracking-wider font-bold text-[#5A2632] block">
             1. Escolha o dia da semana
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -1765,7 +1770,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
                 type="button"
                 key={day}
                 onClick={() => setSelectedDay(day)}
-                className={`py-3 px-4 rounded-xl border text-xs font-semibold transition-all ${
+                className={`py-3 px-4 rounded-xl border text-xs font-bold transition-all ${
                   selectedDay === day
                     ? "bg-[#5A2632] text-[#F3EEE7] border-[#5A2632]"
                     : "bg-[#F3EEE7]/50 text-[#17212B] border-[#B8B0A7]/30 hover:border-[#5A2632]"
@@ -1778,7 +1783,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
         </div>
 
         <div className="space-y-3">
-          <label className="text-xs uppercase tracking-wider font-semibold text-[#5A2632] block">
+          <label className="text-xs uppercase tracking-wider font-bold text-[#5A2632] block">
             2. Escolha o horário (Brasília)
           </label>
           <div className="flex flex-wrap gap-3">
@@ -1787,7 +1792,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
                 type="button"
                 key={time}
                 onClick={() => setSelectedTime(time)}
-                className={`py-2.5 px-5 rounded-full border text-xs font-semibold transition-all inline-flex items-center ${
+                className={`py-2.5 px-5 rounded-full border text-xs font-bold transition-all inline-flex items-center ${
                   selectedTime === time
                     ? "bg-[#17212B] text-[#F3EEE7] border-[#17212B]"
                     : "bg-white text-[#17212B] border-[#B8B0A7]/40 hover:border-[#17212B]"
@@ -1802,7 +1807,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+            <label className="text-xs uppercase tracking-wider font-bold text-[#17212B]">
               Nome completo
             </label>
             <input
@@ -1811,11 +1816,11 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
               value={patientName}
               onChange={(e) => setPatientName(e.target.value)}
               placeholder="Seu nome"
-              className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+              className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+            <label className="text-xs uppercase tracking-wider font-bold text-[#17212B]">
               E-mail para contato
             </label>
             <input
@@ -1824,13 +1829,13 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
               value={patientEmail}
               onChange={(e) => setPatientEmail(e.target.value)}
               placeholder="voce@email.com"
-              className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+              className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
             />
           </div>
         </div>
 
         <div className="space-y-3">
-          <label className="text-xs uppercase tracking-wider font-semibold text-[#5A2632] block">
+          <label className="text-xs uppercase tracking-wider font-bold text-[#5A2632] block">
             3. Forma de pagamento preferida
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1845,8 +1850,8 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
             >
               <QrCode className="w-5 h-5 text-[#5A2632]" />
               <div>
-                <span className="text-xs font-semibold block">Pix</span>
-                <span className="text-[11px] text-[#17212B]/60">
+                <span className="text-xs font-bold block">Pix</span>
+                <span className="text-[11px] font-medium text-[#17212B]/65">
                   Confirmação rápida
                 </span>
               </div>
@@ -1862,10 +1867,10 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
             >
               <CreditCard className="w-5 h-5 text-[#5A2632]" />
               <div>
-                <span className="text-xs font-semibold block">
+                <span className="text-xs font-bold block">
                   Cartão de Crédito
                 </span>
-                <span className="text-[11px] text-[#17212B]/60">
+                <span className="text-[11px] font-medium text-[#17212B]/65">
                   Link seguro
                 </span>
               </div>
@@ -1876,7 +1881,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
         <div className="pt-4 border-t border-[#B8B0A7]/20 flex justify-end">
           <button
             type="submit"
-            className="px-8 py-4 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shadow-md"
+            className="px-8 py-4 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full shadow-md"
           >
             Confirmar Horário
           </button>
@@ -1937,7 +1942,11 @@ function AreaPacienteView({
   };
 
   useEffect(() => {
-    if (patient.isLoggedIn && patientSubTab === "chat" && unreadForPatientCount > 0) {
+    if (
+      patient.isLoggedIn &&
+      patientSubTab === "chat" &&
+      unreadForPatientCount > 0
+    ) {
       markPatientMessagesAsRead();
     }
   }, [patient.isLoggedIn, patientSubTab, unreadForPatientCount]);
@@ -2204,19 +2213,19 @@ function AreaPacienteView({
       <div className="max-w-md mx-auto px-6 py-20">
         <div className="bg-white/90 backdrop-blur-md rounded-2xl p-8 sm:p-10 border border-[#B8B0A7]/30 shadow-sm space-y-6">
           <div className="text-center">
-            <h1 className="font-serif text-3xl font-normal text-[#17212B]">
+            <h1 className="font-serif text-3xl font-bold text-[#17212B]">
               Área do Paciente
             </h1>
           </div>
 
           {authErr && (
-            <div className="p-3 rounded-xl bg-[#5A2632]/10 border border-[#5A2632]/30 text-xs text-[#5A2632] font-medium">
+            <div className="p-3 rounded-xl bg-[#5A2632]/10 border border-[#5A2632]/30 text-xs text-[#5A2632] font-bold">
               {authErr}
             </div>
           )}
 
           {authFeedback && (
-            <div className="p-3 rounded-xl bg-[#17212B]/10 border border-[#17212B]/20 text-xs text-[#17212B] font-medium">
+            <div className="p-3 rounded-xl bg-[#17212B]/10 border border-[#17212B]/20 text-xs text-[#17212B] font-bold">
               {authFeedback}
             </div>
           )}
@@ -2225,7 +2234,7 @@ function AreaPacienteView({
             <form onSubmit={handleLogin} className="space-y-5">
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                  <label className="text-xs uppercase tracking-wider font-bold text-[#17212B]">
                     E-mail
                   </label>
                   <input
@@ -2234,11 +2243,11 @@ function AreaPacienteView({
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
                     placeholder="seu@email.com"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                  <label className="text-xs uppercase tracking-wider font-bold text-[#17212B]">
                     Senha
                   </label>
                   <input
@@ -2247,7 +2256,7 @@ function AreaPacienteView({
                     value={passwordInput}
                     onChange={(e) => setPasswordInput(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
                   />
                 </div>
               </div>
@@ -2255,7 +2264,7 @@ function AreaPacienteView({
               <button
                 type="submit"
                 disabled={authLoading}
-                className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shadow-sm"
+                className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full shadow-sm"
               >
                 {authLoading ? "Entrando..." : "Entrar"}
               </button>
@@ -2268,7 +2277,7 @@ function AreaPacienteView({
                     setAuthFeedback("");
                     setAuthMode("signup");
                   }}
-                  className="text-[#5A2632] font-semibold hover:underline"
+                  className="text-[#5A2632] font-bold hover:underline"
                 >
                   Criar conta
                 </button>
@@ -2279,7 +2288,7 @@ function AreaPacienteView({
                     setAuthFeedback("");
                     setAuthMode("forgot");
                   }}
-                  className="text-[#17212B]/70 hover:text-[#5A2632] hover:underline"
+                  className="text-[#17212B]/75 font-semibold hover:text-[#5A2632] hover:underline"
                 >
                   Esqueci a minha senha
                 </button>
@@ -2291,7 +2300,7 @@ function AreaPacienteView({
             <form onSubmit={handleCreateAccount} className="space-y-5">
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                  <label className="text-xs uppercase tracking-wider font-bold text-[#17212B]">
                     Nome completo
                   </label>
                   <input
@@ -2300,11 +2309,11 @@ function AreaPacienteView({
                     value={nameInput}
                     onChange={(e) => setNameInput(e.target.value)}
                     placeholder="Seu nome completo"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                  <label className="text-xs uppercase tracking-wider font-bold text-[#17212B]">
                     E-mail
                   </label>
                   <input
@@ -2313,11 +2322,11 @@ function AreaPacienteView({
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
                     placeholder="seu@email.com"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                  <label className="text-xs uppercase tracking-wider font-bold text-[#17212B]">
                     Senha
                   </label>
                   <input
@@ -2326,7 +2335,7 @@ function AreaPacienteView({
                     value={passwordInput}
                     onChange={(e) => setPasswordInput(e.target.value)}
                     placeholder="Mínimo 6 caracteres"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
                   />
                 </div>
               </div>
@@ -2334,7 +2343,7 @@ function AreaPacienteView({
               <button
                 type="submit"
                 disabled={authLoading}
-                className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shadow-sm"
+                className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full shadow-sm"
               >
                 {authLoading ? "Criando conta..." : "Criar conta"}
               </button>
@@ -2347,7 +2356,7 @@ function AreaPacienteView({
                     setAuthFeedback("");
                     setAuthMode("login");
                   }}
-                  className="text-[#5A2632] font-semibold hover:underline"
+                  className="text-[#5A2632] font-bold hover:underline"
                 >
                   Já tenho conta • Entrar
                 </button>
@@ -2358,7 +2367,7 @@ function AreaPacienteView({
           {authMode === "forgot" && (
             <form onSubmit={handleForgotPassword} className="space-y-5">
               <div className="space-y-1.5">
-                <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                <label className="text-xs uppercase tracking-wider font-bold text-[#17212B]">
                   E-mail cadastrado
                 </label>
                 <input
@@ -2367,14 +2376,14 @@ function AreaPacienteView({
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
                   placeholder="seu@email.com"
-                  className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                  className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={authLoading}
-                className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shadow-sm"
+                className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full shadow-sm"
               >
                 {authLoading ? "Verificando..." : "Continuar redefinição"}
               </button>
@@ -2387,7 +2396,7 @@ function AreaPacienteView({
                     setAuthFeedback("");
                     setAuthMode("login");
                   }}
-                  className="text-[#17212B]/70 hover:text-[#5A2632] hover:underline"
+                  className="text-[#17212B]/75 font-semibold hover:text-[#5A2632] hover:underline"
                 >
                   Voltar para entrar
                 </button>
@@ -2399,7 +2408,7 @@ function AreaPacienteView({
             <form onSubmit={handleResetPasswordSubmit} className="space-y-5">
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                  <label className="text-xs uppercase tracking-wider font-bold text-[#17212B]">
                     Nova senha
                   </label>
                   <input
@@ -2408,11 +2417,11 @@ function AreaPacienteView({
                     value={newPasswordInput}
                     onChange={(e) => setNewPasswordInput(e.target.value)}
                     placeholder="Mínimo 6 caracteres"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs uppercase tracking-wider font-semibold text-[#17212B]">
+                  <label className="text-xs uppercase tracking-wider font-bold text-[#17212B]">
                     Confirmar nova senha
                   </label>
                   <input
@@ -2421,7 +2430,7 @@ function AreaPacienteView({
                     value={confirmPasswordInput}
                     onChange={(e) => setConfirmPasswordInput(e.target.value)}
                     placeholder="Repita a nova senha"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
                   />
                 </div>
               </div>
@@ -2429,7 +2438,7 @@ function AreaPacienteView({
               <button
                 type="submit"
                 disabled={authLoading}
-                className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shadow-sm"
+                className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full shadow-sm"
               >
                 {authLoading ? "Salvando..." : "Salvar nova senha"}
               </button>
@@ -2442,7 +2451,7 @@ function AreaPacienteView({
                     setAuthFeedback("");
                     setAuthMode("login");
                   }}
-                  className="text-[#17212B]/70 hover:text-[#5A2632] hover:underline"
+                  className="text-[#17212B]/75 font-semibold hover:text-[#5A2632] hover:underline"
                 >
                   Voltar para entrar
                 </button>
@@ -2489,14 +2498,14 @@ function AreaPacienteView({
     <div className="max-w-6xl mx-auto px-6 py-14 space-y-8">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#B8B0A7]/30 pb-6">
         <div>
-          <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#17212B]">
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#17212B]">
             Olá, {firstName}
           </h1>
         </div>
         <div className="flex items-center gap-3">
           <button
             onClick={() => setActiveTab("agendamento")}
-            className="px-5 py-2.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shadow-sm inline-flex items-center"
+            className="px-5 py-2.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full shadow-sm inline-flex items-center"
           >
             <Calendar className="w-3.5 h-3.5 mr-1.5" />
             Agendar Consulta
@@ -2514,7 +2523,7 @@ function AreaPacienteView({
                 latestQuizResult: null,
               });
             }}
-            className="px-4 py-2.5 border border-[#17212B]/25 rounded-full inline-flex items-center text-xs uppercase tracking-wider font-semibold text-[#17212B]/75 hover:text-[#5A2632] hover:border-[#5A2632]"
+            className="px-4 py-2.5 border border-[#17212B]/30 rounded-full inline-flex items-center text-xs uppercase tracking-wider font-bold text-[#17212B]/80 hover:text-[#5A2632] hover:border-[#5A2632]"
           >
             <LogOut className="w-3.5 h-3.5 mr-1.5" />
             Sair
@@ -2526,7 +2535,7 @@ function AreaPacienteView({
         <button
           type="button"
           onClick={() => setPatientSubTab("visao_geral")}
-          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
+          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-bold inline-flex items-center transition-all ${
             patientSubTab === "visao_geral"
               ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
               : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30"
@@ -2542,7 +2551,7 @@ function AreaPacienteView({
             setPatientSubTab("chat");
             markPatientMessagesAsRead();
           }}
-          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
+          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-bold inline-flex items-center transition-all ${
             patientSubTab === "chat"
               ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
               : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30"
@@ -2566,7 +2575,7 @@ function AreaPacienteView({
         <button
           type="button"
           onClick={() => setPatientSubTab("sessoes")}
-          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
+          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-bold inline-flex items-center transition-all ${
             patientSubTab === "sessoes"
               ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
               : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30"
@@ -2579,7 +2588,7 @@ function AreaPacienteView({
         <button
           type="button"
           onClick={() => setPatientSubTab("cursos")}
-          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
+          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-bold inline-flex items-center transition-all ${
             patientSubTab === "cursos"
               ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
               : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30"
@@ -2594,11 +2603,11 @@ function AreaPacienteView({
         <div className="space-y-6">
           <div className="bg-white/90 backdrop-blur-md rounded-2xl p-7 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
+              <span className="text-xs uppercase tracking-wider font-bold text-[#5A2632]">
                 Próxima Sessão
               </span>
               {patient.nextSession && (
-                <span className="px-3 py-1 rounded-full bg-[#5A2632]/10 text-[#5A2632] text-[11px] font-semibold">
+                <span className="px-3 py-1 rounded-full bg-[#5A2632]/10 text-[#5A2632] text-[11px] font-bold">
                   Confirmada
                 </span>
               )}
@@ -2607,10 +2616,10 @@ function AreaPacienteView({
             {patient.nextSession ? (
               <div className="p-6 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/30 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="space-y-1">
-                  <h3 className="font-serif text-2xl font-normal text-[#17212B]">
+                  <h3 className="font-serif text-2xl font-bold text-[#17212B]">
                     {patient.nextSession.date} às {patient.nextSession.time}
                   </h3>
-                  <p className="text-xs text-[#17212B]/70">
+                  <p className="text-xs font-medium text-[#17212B]/75">
                     {patient.nextSession.type} • Duração: 50 minutos
                   </p>
                 </div>
@@ -2618,7 +2627,7 @@ function AreaPacienteView({
                   href={sessionRoomUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center shrink-0"
+                  className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full inline-flex items-center shrink-0"
                 >
                   <Video className="w-3.5 h-3.5 mr-1.5" />
                   Entrar na Sala
@@ -2626,12 +2635,12 @@ function AreaPacienteView({
               </div>
             ) : (
               <div className="p-6 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <p className="text-sm text-[#17212B]/75">
+                <p className="text-sm font-medium text-[#17212B]/80">
                   Você ainda não possui uma sessão marcada para os próximos dias.
                 </p>
                 <button
                   onClick={() => setActiveTab("agendamento")}
-                  className="px-6 py-2.5 bg-[#5A2632] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shrink-0"
+                  className="px-6 py-2.5 bg-[#5A2632] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full shrink-0"
                 >
                   Escolher Horário
                 </button>
@@ -2642,10 +2651,10 @@ function AreaPacienteView({
           <div className="bg-[#17212B] text-[#F3EEE7] rounded-2xl p-8 sm:p-10 shadow-lg space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div className="space-y-1">
-                <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-semibold block">
+                <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-bold block">
                   Autorreflexão
                 </span>
-                <h2 className="font-serif text-2xl sm:text-3xl font-normal">
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold">
                   {quizInsight
                     ? quizInsight.title
                     : "Como você está neste momento?"}
@@ -2653,7 +2662,7 @@ function AreaPacienteView({
               </div>
 
               {quizInsight?.tag && (
-                <span className="px-3.5 py-1.5 rounded-full bg-white/10 text-[#C49A9A] text-xs font-semibold">
+                <span className="px-3.5 py-1.5 rounded-full bg-white/10 text-[#C49A9A] text-xs font-bold">
                   {quizInsight.tag}
                 </span>
               )}
@@ -2661,32 +2670,32 @@ function AreaPacienteView({
 
             {quizInsight ? (
               <div className="space-y-5">
-                <p className="text-sm sm:text-base text-[#F3EEE7]/85 leading-relaxed">
+                <p className="text-sm sm:text-base font-medium text-[#F3EEE7]/90 leading-relaxed">
                   {quizInsight.summary}
                 </p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="p-5 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
-                    <span className="text-[11px] uppercase tracking-wider font-semibold text-[#C49A9A] block">
+                    <span className="text-[11px] uppercase tracking-wider font-bold text-[#C49A9A] block">
                       Pergunta do seu questionário
                     </span>
-                    <p className="font-serif italic text-base sm:text-lg text-[#F3EEE7]">
+                    <p className="font-serif italic font-semibold text-base sm:text-lg text-[#F3EEE7]">
                       "{quizInsight.reflection}"
                     </p>
                   </div>
 
                   <div className="p-5 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
-                    <span className="text-[11px] uppercase tracking-wider font-semibold text-[#C49A9A] block">
+                    <span className="text-[11px] uppercase tracking-wider font-bold text-[#C49A9A] block">
                       Sugestão para observar na semana
                     </span>
-                    <p className="text-xs sm:text-sm text-[#F3EEE7]/85 leading-relaxed">
+                    <p className="text-xs sm:text-sm font-medium text-[#F3EEE7]/90 leading-relaxed">
                       {quizInsight.action}
                     </p>
                   </div>
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-[#F3EEE7]/80 leading-relaxed max-w-2xl">
+              <p className="text-sm font-medium text-[#F3EEE7]/85 leading-relaxed max-w-2xl">
                 Responda ao questionário de 20 itens para receber uma devolutiva
                 sobre seus padrões atuais nos relacionamentos, na carreira e na
                 vida pessoal.
@@ -2696,7 +2705,7 @@ function AreaPacienteView({
             <div className="pt-2">
               <button
                 onClick={() => setActiveTab("questionario")}
-                className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center"
+                className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full inline-flex items-center"
               >
                 <RefreshCw className="w-3.5 h-3.5 mr-2" />
                 {quizInsight ? "Refazer Questionário" : "Responder Questionário"}
@@ -2709,7 +2718,7 @@ function AreaPacienteView({
       {patientSubTab === "chat" && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-[#B8B0A7]/30 shadow-sm overflow-hidden flex flex-col min-h-[460px]">
           <div className="px-6 py-4 border-b border-[#B8B0A7]/25 bg-[#F3EEE7]/35">
-            <h2 className="font-serif text-2xl font-normal text-[#17212B]">
+            <h2 className="font-serif text-2xl font-bold text-[#17212B]">
               Conversa com o Rô
             </h2>
           </div>
@@ -2718,7 +2727,7 @@ function AreaPacienteView({
             {myThreadMessages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-2">
                 <MessageSquare className="w-8 h-8 text-[#5A2632]/40" />
-                <p className="text-xs text-[#17212B]/65 max-w-sm">
+                <p className="text-xs font-medium text-[#17212B]/70 max-w-sm">
                   Nenhuma mensagem ainda. Escreva abaixo sempre que precisar
                   enviar um recado.
                 </p>
@@ -2732,7 +2741,7 @@ function AreaPacienteView({
                   }`}
                 >
                   <div
-                    className={`max-w-[78%] px-4 py-3 rounded-2xl text-xs sm:text-sm space-y-1 shadow-sm ${
+                    className={`max-w-[78%] px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium space-y-1 shadow-sm ${
                       msg.sender === "patient"
                         ? "bg-[#5A2632] text-[#F3EEE7] rounded-br-sm"
                         : "bg-[#F3EEE7] text-[#17212B] rounded-bl-sm"
@@ -2740,7 +2749,7 @@ function AreaPacienteView({
                   >
                     <p className="leading-relaxed">{msg.text}</p>
                     <span
-                      className={`text-[10px] block text-right ${
+                      className={`text-[10px] font-semibold block text-right ${
                         msg.sender === "patient"
                           ? "text-[#F3EEE7]/75"
                           : "text-[#17212B]/55"
@@ -2763,11 +2772,11 @@ function AreaPacienteView({
               value={patientChatInput}
               onChange={(e) => setPatientChatInput(e.target.value)}
               placeholder="Escreva sua mensagem..."
-              className="flex-grow px-4 py-3 rounded-full bg-[#F3EEE7]/60 border border-[#B8B0A7]/40 text-xs focus:outline-none focus:border-[#5A2632]"
+              className="flex-grow px-4 py-3 rounded-full bg-[#F3EEE7]/60 border border-[#B8B0A7]/40 text-xs font-medium focus:outline-none focus:border-[#5A2632]"
             />
             <button
               type="submit"
-              className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center shrink-0"
+              className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full inline-flex items-center shrink-0"
             >
               <Send className="w-3.5 h-3.5 mr-1.5" />
               Enviar
@@ -2778,7 +2787,7 @@ function AreaPacienteView({
 
       {patientSubTab === "sessoes" && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-5">
-          <h2 className="font-serif text-2xl font-normal text-[#17212B]">
+          <h2 className="font-serif text-2xl font-bold text-[#17212B]">
             Histórico de Sessões & Recibos
           </h2>
           {patient.history && patient.history.length > 0 ? (
@@ -2789,16 +2798,16 @@ function AreaPacienteView({
                   className="flex justify-between items-center p-4 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 text-xs"
                 >
                   <div>
-                    <span className="font-semibold block text-[#17212B]">
+                    <span className="font-bold block text-[#17212B]">
                       Sessão de Psicoterapia ({item.date})
                     </span>
-                    <span className="text-[#17212B]/65">
+                    <span className="font-medium text-[#17212B]/70">
                       Modalidade: {item.value} • Status: {item.status}
                     </span>
                   </div>
                   <button
                     type="button"
-                    className="inline-flex items-center text-[#5A2632] font-semibold hover:underline"
+                    className="inline-flex items-center text-[#5A2632] font-bold hover:underline"
                   >
                     <Download className="w-3.5 h-3.5 mr-1" /> Recibo
                   </button>
@@ -2806,7 +2815,7 @@ function AreaPacienteView({
               ))}
             </div>
           ) : (
-            <p className="text-xs text-[#17212B]/65">
+            <p className="text-xs font-medium text-[#17212B]/70">
               Nenhum registro anterior encontrado.
             </p>
           )}
@@ -2816,12 +2825,12 @@ function AreaPacienteView({
       {patientSubTab === "cursos" && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-6">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-            <h2 className="font-serif text-2xl font-normal text-[#17212B]">
+            <h2 className="font-serif text-2xl font-bold text-[#17212B]">
               Meus Cursos & Workbooks
             </h2>
             <button
               onClick={() => setActiveTab("cursos")}
-              className="px-5 py-2 border border-[#5A2632] text-[#5A2632] text-xs uppercase tracking-wider font-semibold rounded-full hover:bg-[#5A2632] hover:text-[#F3EEE7] transition-all"
+              className="px-5 py-2 border border-[#5A2632] text-[#5A2632] text-xs uppercase tracking-wider font-bold rounded-full hover:bg-[#5A2632] hover:text-[#F3EEE7] transition-all"
             >
               Explorar Catálogo
             </button>
@@ -2833,7 +2842,7 @@ function AreaPacienteView({
                   key={course.id}
                   className="p-5 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/30 space-y-2.5"
                 >
-                  <span className="text-sm font-semibold block text-[#17212B]">
+                  <span className="text-sm font-bold block text-[#17212B]">
                     {course.title}
                   </span>
                   <div className="w-full bg-[#B8B0A7]/20 h-1.5 rounded-full overflow-hidden">
@@ -2842,9 +2851,9 @@ function AreaPacienteView({
                       style={{ width: `${course.progress}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-[11px] text-[#17212B]/65">
+                  <div className="flex justify-between text-[11px] font-semibold text-[#17212B]/70">
                     <span>{course.progress}% concluído</span>
-                    <span className="text-[#5A2632] font-semibold cursor-pointer">
+                    <span className="text-[#5A2632] font-bold cursor-pointer">
                       Acessar conteúdo
                     </span>
                   </div>
@@ -2852,7 +2861,7 @@ function AreaPacienteView({
               ))}
             </div>
           ) : (
-            <p className="text-xs text-[#17212B]/65">
+            <p className="text-xs font-medium text-[#17212B]/70">
               Você ainda não possui cursos ou workbooks ativos.
             </p>
           )}
@@ -2893,7 +2902,6 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
   const [recordStatusMsg, setRecordStatusMsg] = useState("");
   const [recordWarningMsg, setRecordWarningMsg] = useState("");
 
-  // Disponibilidade recorrente + exceções
   const [recurringAvailability, setRecurringAvailability] = useState([
     { id: "rec-1", day: "Segunda-feira", start: "14:00", end: "17:00" },
     { id: "rec-2", day: "Terça-feira", start: "09:00", end: "12:00" },
@@ -2919,7 +2927,6 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
   const [excToDate, setExcToDate] = useState("");
   const [excToTime, setExcToTime] = useState("18:00");
 
-  // Chat clínico
   const [chatFilter, setChatFilter] = useState("todas");
   const [chatSearch, setChatSearch] = useState("");
   const [activeChatPatient, setActiveChatPatient] = useState("");
@@ -3303,7 +3310,6 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
   const currentChatRecipient =
     activeChatPatient || activePatientObj.name || "";
 
-  // Contador global de mensagens novas enviadas por pacientes e não lidas pelo psicólogo
   const totalUnreadForTherapist = Object.values(chatThreads).reduce(
     (sum, msgs) =>
       sum +
@@ -3346,7 +3352,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
         hour: "2-digit",
         minute: "2-digit",
       }),
-      unread: true, // nova mensagem não lida pelo paciente
+      unread: true,
     };
 
     updateChatThreads((prev) => ({
@@ -3385,26 +3391,26 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
             <div className="w-10 h-10 rounded-full bg-[#C49A9A]/20 text-[#C49A9A] flex items-center justify-center mx-auto">
               <KeyRound className="w-5 h-5" />
             </div>
-            <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-semibold block">
+            <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-bold block">
               Recuperação de Acesso • CRP 05/55133
             </span>
-            <h1 className="font-serif text-3xl font-normal">
+            <h1 className="font-serif text-3xl font-bold">
               Definir Nova Senha
             </h1>
-            <p className="text-xs text-[#F3EEE7]/70">
+            <p className="text-xs font-medium text-[#F3EEE7]/75">
               Escolha sua nova senha para acessar o Painel Clínico.
             </p>
           </div>
 
           {authError && (
-            <div className="p-3 rounded-xl bg-[#5A2632] text-xs text-[#F3EEE7]">
+            <div className="p-3 rounded-xl bg-[#5A2632] text-xs font-bold text-[#F3EEE7]">
               {authError}
             </div>
           )}
 
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs uppercase tracking-wider font-semibold text-[#C49A9A]">
+              <label className="text-xs uppercase tracking-wider font-bold text-[#C49A9A]">
                 Nova senha
               </label>
               <input
@@ -3417,7 +3423,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs uppercase tracking-wider font-semibold text-[#C49A9A]">
+              <label className="text-xs uppercase tracking-wider font-bold text-[#C49A9A]">
                 Confirmar nova senha
               </label>
               <input
@@ -3434,7 +3440,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shadow-md"
+            className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full shadow-md"
           >
             {loading ? "Salvando..." : "Salvar Nova Senha"}
           </button>
@@ -3454,30 +3460,30 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
             <div className="w-10 h-10 rounded-full bg-[#C49A9A]/20 text-[#C49A9A] flex items-center justify-center mx-auto">
               <Lock className="w-5 h-5" />
             </div>
-            <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-semibold block">
+            <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-bold block">
               Acesso Restrito • CRP 05/55133
             </span>
-            <h1 className="font-serif text-3xl font-normal">Painel Clínico</h1>
-            <p className="text-xs text-[#F3EEE7]/70">
+            <h1 className="font-serif text-3xl font-bold">Painel Clínico</h1>
+            <p className="text-xs font-medium text-[#F3EEE7]/75">
               Identifique-se com suas credenciais profissionais.
             </p>
           </div>
 
           {authError && (
-            <div className="p-3 rounded-xl bg-[#5A2632] text-xs text-[#F3EEE7]">
+            <div className="p-3 rounded-xl bg-[#5A2632] text-xs font-bold text-[#F3EEE7]">
               {authError}
             </div>
           )}
 
           {authInfo && (
-            <div className="p-3 rounded-xl bg-white/10 border border-[#C49A9A]/40 text-xs text-[#F3EEE7]">
+            <div className="p-3 rounded-xl bg-white/10 border border-[#C49A9A]/40 text-xs font-medium text-[#F3EEE7]">
               {authInfo}
             </div>
           )}
 
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs uppercase tracking-wider font-semibold text-[#C49A9A]">
+              <label className="text-xs uppercase tracking-wider font-bold text-[#C49A9A]">
                 E-mail Profissional
               </label>
               <input
@@ -3490,7 +3496,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs uppercase tracking-wider font-semibold text-[#C49A9A]">
+              <label className="text-xs uppercase tracking-wider font-bold text-[#C49A9A]">
                 Senha
               </label>
               <input
@@ -3507,7 +3513,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full shadow-md"
+            className="w-full py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full shadow-md"
           >
             {loading ? "Entrando..." : "Acessar Painel"}
           </button>
@@ -3517,7 +3523,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
               type="button"
               onClick={handleSendResetEmail}
               disabled={loading}
-              className="text-xs text-[#C49A9A] hover:underline"
+              className="text-xs font-semibold text-[#C49A9A] hover:underline"
             >
               Esqueci minha senha / Redefinir por e-mail
             </button>
@@ -3617,25 +3623,24 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
     <div className="max-w-6xl mx-auto px-6 py-14 space-y-8">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#B8B0A7]/30 pb-6">
         <div>
-          <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#17212B]">
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#17212B]">
             Oi, Rô
           </h1>
         </div>
         <button
           onClick={handleLogout}
-          className="inline-flex items-center px-4 py-2 border border-[#17212B]/30 rounded-full text-xs uppercase tracking-wider font-semibold text-[#17212B] hover:bg-[#17212B] hover:text-[#F3EEE7] transition-all"
+          className="inline-flex items-center px-4 py-2 border border-[#17212B]/35 rounded-full text-xs uppercase tracking-wider font-bold text-[#17212B] hover:bg-[#17212B] hover:text-[#F3EEE7] transition-all"
         >
           <LogOut className="w-3.5 h-3.5 mr-1.5" />
           Encerrar Sessão
         </button>
       </div>
 
-      {/* Menu Principal — sem contador em Pacientes; contador em Mensagens apenas quando há não lidas */}
       <div className="flex flex-wrap gap-2 border-b border-[#B8B0A7]/30 pb-4">
         <button
           type="button"
           onClick={() => setPanelTab("agenda")}
-          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
+          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-bold inline-flex items-center transition-all ${
             panelTab === "agenda"
               ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
               : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30"
@@ -3648,7 +3653,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
         <button
           type="button"
           onClick={() => setPanelTab("pacientes")}
-          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
+          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-bold inline-flex items-center transition-all ${
             panelTab === "pacientes"
               ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
               : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30"
@@ -3661,7 +3666,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
         <button
           type="button"
           onClick={() => setPanelTab("perfil")}
-          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
+          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-bold inline-flex items-center transition-all ${
             panelTab === "perfil"
               ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
               : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30"
@@ -3679,7 +3684,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
               markThreadReadByTherapist(currentChatRecipient);
             }
           }}
-          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
+          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-bold inline-flex items-center transition-all ${
             panelTab === "mensagens"
               ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
               : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30"
@@ -3710,7 +3715,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                 <button
                   type="button"
                   onClick={() => setAgendaSubTab("calendario")}
-                  className={`text-sm font-semibold pb-1 border-b-2 transition-colors ${
+                  className={`text-sm font-bold pb-1 border-b-2 transition-colors ${
                     agendaSubTab === "calendario"
                       ? "border-[#5A2632] text-[#5A2632]"
                       : "border-transparent text-[#17212B]/60"
@@ -3721,7 +3726,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                 <button
                   type="button"
                   onClick={() => setAgendaSubTab("disponibilidade")}
-                  className={`text-sm font-semibold pb-1 border-b-2 transition-colors ${
+                  className={`text-sm font-bold pb-1 border-b-2 transition-colors ${
                     agendaSubTab === "disponibilidade"
                       ? "border-[#5A2632] text-[#5A2632]"
                       : "border-transparent text-[#17212B]/60"
@@ -3736,10 +3741,10 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                   <button
                     type="button"
                     onClick={() => setAgendaMode("semana")}
-                    className={`px-4 py-1.5 rounded-full text-xs font-semibold ${
+                    className={`px-4 py-1.5 rounded-full text-xs font-bold ${
                       agendaMode === "semana"
                         ? "bg-[#17212B] text-[#F3EEE7]"
-                        : "text-[#17212B]/70"
+                        : "text-[#17212B]/75"
                     }`}
                   >
                     Semana
@@ -3747,10 +3752,10 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                   <button
                     type="button"
                     onClick={() => setAgendaMode("lista")}
-                    className={`px-4 py-1.5 rounded-full text-xs font-semibold ${
+                    className={`px-4 py-1.5 rounded-full text-xs font-bold ${
                       agendaMode === "lista"
                         ? "bg-[#17212B] text-[#F3EEE7]"
-                        : "text-[#17212B]/70"
+                        : "text-[#17212B]/75"
                     }`}
                   >
                     Lista
@@ -3763,7 +3768,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
               agendaMode === "semana" ? (
                 <div className="overflow-x-auto">
                   <div className="min-w-[680px] border border-[#B8B0A7]/30 rounded-xl overflow-hidden">
-                    <div className="grid grid-cols-8 bg-[#F3EEE7] text-xs font-semibold text-[#17212B] border-b border-[#B8B0A7]/30">
+                    <div className="grid grid-cols-8 bg-[#F3EEE7] text-xs font-bold text-[#17212B] border-b border-[#B8B0A7]/30">
                       <div className="p-3 border-r border-[#B8B0A7]/20">
                         Hora
                       </div>
@@ -3782,7 +3787,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         key={hour}
                         className="grid grid-cols-8 text-xs border-b last:border-b-0 border-[#B8B0A7]/20"
                       >
-                        <div className="p-2.5 text-[#17212B]/60 font-medium border-r border-[#B8B0A7]/20 bg-[#F3EEE7]/30">
+                        <div className="p-2.5 text-[#17212B]/65 font-bold border-r border-[#B8B0A7]/20 bg-[#F3EEE7]/30">
                           {hour}
                         </div>
                         {weekColumns.map((col, idx) => {
@@ -3803,7 +3808,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                                   type="button"
                                   key={m.id}
                                   onClick={() => openVideoRoomInNewTab(m)}
-                                  className="w-full text-left px-2 py-1.5 rounded-lg bg-[#5A2632] text-[#F3EEE7] text-[11px] font-medium hover:bg-[#461d27] transition-all flex items-center gap-1"
+                                  className="w-full text-left px-2 py-1.5 rounded-lg bg-[#5A2632] text-[#F3EEE7] text-[11px] font-bold hover:bg-[#461d27] transition-all flex items-center gap-1"
                                 >
                                   <Video className="w-3 h-3 shrink-0" />
                                   <span className="truncate">
@@ -3822,7 +3827,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
               ) : (
                 <div className="space-y-3">
                   {appointments.length === 0 ? (
-                    <p className="text-xs text-[#17212B]/60 py-6 text-center">
+                    <p className="text-xs font-medium text-[#17212B]/65 py-6 text-center">
                       Nenhum agendamento encontrado.
                     </p>
                   ) : (
@@ -3832,10 +3837,10 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         className="p-4 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/20 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs"
                       >
                         <div>
-                          <span className="font-semibold text-[#17212B] block">
+                          <span className="font-bold text-[#17212B] block">
                             {appt.patient_name || "Paciente"}
                           </span>
-                          <span className="text-[#17212B]/70">
+                          <span className="font-medium text-[#17212B]/75">
                             {appt.appointment_date} às {appt.appointment_time} •{" "}
                             {appt.status || "Confirmada"}
                           </span>
@@ -3844,7 +3849,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                           <button
                             type="button"
                             onClick={() => openVideoRoomInNewTab(appt)}
-                            className="px-4 py-2 rounded-full bg-[#5A2632] text-[#F3EEE7] font-semibold hover:bg-[#461d27] transition-all inline-flex items-center"
+                            className="px-4 py-2 rounded-full bg-[#5A2632] text-[#F3EEE7] font-bold hover:bg-[#461d27] transition-all inline-flex items-center"
                           >
                             <Video className="w-3.5 h-3.5 mr-1.5" />
                             Entrar na videochamada
@@ -3856,7 +3861,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                                 setSelectedPatient(appt.patient_name);
                                 setPanelTab("perfil");
                               }}
-                              className="px-4 py-2 rounded-full border border-[#17212B]/30 text-[#17212B] font-semibold hover:bg-[#17212B] hover:text-[#F3EEE7] transition-all"
+                              className="px-4 py-2 rounded-full border border-[#17212B]/35 text-[#17212B] font-bold hover:bg-[#17212B] hover:text-[#F3EEE7] transition-all"
                             >
                               Prontuário
                             </button>
@@ -3869,13 +3874,12 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
               )
             ) : (
               <div className="space-y-8">
-                {/* Disponibilidade recorrente */}
                 <div className="p-6 rounded-2xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/30 space-y-5">
                   <div>
-                    <h3 className="font-serif text-2xl font-normal text-[#17212B]">
+                    <h3 className="font-serif text-2xl font-bold text-[#17212B]">
                       Disponibilidade recorrente
                     </h3>
-                    <p className="text-xs text-[#17212B]/70">
+                    <p className="text-xs font-medium text-[#17212B]/75">
                       Adicione os dias e faixas de horários disponíveis
                       semanalmente para realizar sessões.
                     </p>
@@ -3886,14 +3890,14 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                       onSubmit={handleAddRecurring}
                       className="lg:col-span-5 space-y-3"
                     >
-                      <label className="text-[11px] uppercase tracking-wider font-semibold text-[#5A2632] block">
+                      <label className="text-[11px] uppercase tracking-wider font-bold text-[#5A2632] block">
                         Adicione sua disponibilidade
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <select
                           value={recDay}
                           onChange={(e) => setRecDay(e.target.value)}
-                          className="px-3 py-2.5 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs"
+                          className="px-3 py-2.5 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs font-semibold"
                         >
                           <option>Segunda-feira</option>
                           <option>Terça-feira</option>
@@ -3906,29 +3910,29 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                           type="time"
                           value={recStart}
                           onChange={(e) => setRecStart(e.target.value)}
-                          className="px-3 py-2.5 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs"
+                          className="px-3 py-2.5 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs font-semibold"
                         />
                         <input
                           type="time"
                           value={recEnd}
                           onChange={(e) => setRecEnd(e.target.value)}
-                          className="px-3 py-2.5 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs"
+                          className="px-3 py-2.5 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs font-semibold"
                         />
                       </div>
                       <button
                         type="submit"
-                        className="px-5 py-2.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full"
+                        className="px-5 py-2.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full"
                       >
                         Adicionar
                       </button>
                     </form>
 
                     <div className="lg:col-span-7 space-y-2">
-                      <span className="text-[11px] uppercase tracking-wider font-semibold text-[#17212B]/70 block">
+                      <span className="text-[11px] uppercase tracking-wider font-bold text-[#17212B]/75 block">
                         Sua disponibilidade semanal
                       </span>
                       {recurringAvailability.length === 0 ? (
-                        <p className="text-xs text-[#17212B]/60">
+                        <p className="text-xs font-medium text-[#17212B]/65">
                           Nenhuma faixa recorrente cadastrada.
                         </p>
                       ) : (
@@ -3938,7 +3942,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                               key={item.id}
                               className="px-4 py-3 flex justify-between items-center text-xs"
                             >
-                              <span className="font-medium text-[#17212B]">
+                              <span className="font-bold text-[#17212B]">
                                 {item.day}, {item.start} às {item.end}
                               </span>
                               <button
@@ -3961,13 +3965,12 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                   </div>
                 </div>
 
-                {/* Exceções ou bloqueio de períodos */}
                 <div className="p-6 rounded-2xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/30 space-y-5">
                   <div>
-                    <h3 className="font-serif text-2xl font-normal text-[#17212B]">
+                    <h3 className="font-serif text-2xl font-bold text-[#17212B]">
                       Exceções ou bloqueio de períodos
                     </h3>
-                    <p className="text-xs text-[#17212B]/70">
+                    <p className="text-xs font-medium text-[#17212B]/75">
                       Crie períodos de bloqueio (férias, feriados, pausas) ou
                       abra horários de disponibilidade extra pontual.
                     </p>
@@ -3978,13 +3981,13 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                       onSubmit={handleAddException}
                       className="lg:col-span-6 space-y-3"
                     >
-                      <label className="text-[11px] uppercase tracking-wider font-semibold text-[#5A2632] block">
+                      <label className="text-[11px] uppercase tracking-wider font-bold text-[#5A2632] block">
                         Adicionar exceção ou bloqueio
                       </label>
                       <select
                         value={excType}
                         onChange={(e) => setExcType(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs font-medium"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs font-bold"
                       >
                         <option value="bloqueio">Bloquear período</option>
                         <option value="extra">Disponibilidade extra</option>
@@ -3992,7 +3995,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
 
                       <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
-                          <span className="text-[11px] text-[#17212B]/60 block">
+                          <span className="text-[11px] font-semibold text-[#17212B]/65 block">
                             De (data)
                           </span>
                           <input
@@ -4000,25 +4003,25 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                             required
                             value={excFromDate}
                             onChange={(e) => setExcFromDate(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs"
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs font-medium"
                           />
                         </div>
                         <div className="space-y-1">
-                          <span className="text-[11px] text-[#17212B]/60 block">
+                          <span className="text-[11px] font-semibold text-[#17212B]/65 block">
                             Hora inicial
                           </span>
                           <input
                             type="time"
                             value={excFromTime}
                             onChange={(e) => setExcFromTime(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs"
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs font-medium"
                           />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
-                          <span className="text-[11px] text-[#17212B]/60 block">
+                          <span className="text-[11px] font-semibold text-[#17212B]/65 block">
                             Até (data)
                           </span>
                           <input
@@ -4026,36 +4029,36 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                             required
                             value={excToDate}
                             onChange={(e) => setExcToDate(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs"
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs font-medium"
                           />
                         </div>
                         <div className="space-y-1">
-                          <span className="text-[11px] text-[#17212B]/60 block">
+                          <span className="text-[11px] font-semibold text-[#17212B]/65 block">
                             Hora final
                           </span>
                           <input
                             type="time"
                             value={excToTime}
                             onChange={(e) => setExcToTime(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs"
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs font-medium"
                           />
                         </div>
                       </div>
 
                       <button
                         type="submit"
-                        className="px-5 py-2.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full"
+                        className="px-5 py-2.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full"
                       >
                         Adicionar
                       </button>
                     </form>
 
                     <div className="lg:col-span-6 space-y-2">
-                      <span className="text-[11px] uppercase tracking-wider font-semibold text-[#17212B]/70 block">
+                      <span className="text-[11px] uppercase tracking-wider font-bold text-[#17212B]/75 block">
                         Suas exceções e bloqueios ativos
                       </span>
                       {availabilityExceptions.length === 0 ? (
-                        <p className="text-xs text-[#17212B]/60">
+                        <p className="text-xs font-medium text-[#17212B]/65">
                           Nenhuma exceção cadastrada.
                         </p>
                       ) : (
@@ -4067,7 +4070,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                             >
                               <div>
                                 <span
-                                  className={`inline-block text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full mr-2 ${
+                                  className={`inline-block text-[10px] uppercase font-bold px-2 py-0.5 rounded-full mr-2 ${
                                     exc.type === "bloqueio"
                                       ? "bg-[#5A2632]/10 text-[#5A2632]"
                                       : "bg-[#17212B]/10 text-[#17212B]"
@@ -4077,7 +4080,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                                     ? "Bloqueado"
                                     : "Extra"}
                                 </span>
-                                <span className="text-[#17212B] font-medium">
+                                <span className="text-[#17212B] font-bold">
                                   de {exc.fromDate} às {exc.fromTime} até{" "}
                                   {exc.toDate} às {exc.toTime}
                                 </span>
@@ -4122,7 +4125,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                   type="button"
                   key={flt.id}
                   onClick={() => setPatientFilter(flt.id)}
-                  className={`px-4 py-2 rounded-full text-xs font-semibold border transition-all ${
+                  className={`px-4 py-2 rounded-full text-xs font-bold border transition-all ${
                     patientFilter === flt.id
                       ? "bg-[#17212B] text-[#F3EEE7] border-[#17212B]"
                       : "bg-[#F3EEE7]/60 text-[#17212B] border-[#B8B0A7]/30"
@@ -4140,7 +4143,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar por nome..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-full bg-[#F3EEE7]/60 border border-[#B8B0A7]/40 text-xs focus:outline-none focus:border-[#5A2632]"
+                className="w-full pl-10 pr-4 py-2.5 rounded-full bg-[#F3EEE7]/60 border border-[#B8B0A7]/40 text-xs font-medium focus:outline-none focus:border-[#5A2632]"
               />
             </div>
           </div>
@@ -4148,7 +4151,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[#B8B0A7]/30 text-[#17212B]/60 uppercase tracking-wider">
+                <tr className="border-b border-[#B8B0A7]/30 text-[#17212B]/65 uppercase tracking-wider font-bold">
                   <th className="py-3 px-4">Nome</th>
                   <th className="py-3 px-4">Última sessão / Registro</th>
                   <th className="py-3 px-4">Prontuário</th>
@@ -4161,7 +4164,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                   <tr>
                     <td
                       colSpan={5}
-                      className="py-8 text-center text-[#17212B]/60"
+                      className="py-8 text-center font-medium text-[#17212B]/65"
                     >
                       Nenhum paciente encontrado com este filtro.
                     </td>
@@ -4172,18 +4175,18 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                       key={p.name}
                       className="border-b last:border-b-0 border-[#B8B0A7]/20 hover:bg-[#F3EEE7]/30"
                     >
-                      <td className="py-3.5 px-4 font-semibold text-[#17212B]">
+                      <td className="py-3.5 px-4 font-bold text-[#17212B]">
                         {p.name}
                       </td>
-                      <td className="py-3.5 px-4 text-[#17212B]/70">
+                      <td className="py-3.5 px-4 font-medium text-[#17212B]/75">
                         {p.lastSession}
                       </td>
                       <td className="py-3.5 px-4">
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
                             p.hasRecord
                               ? "bg-[#5A2632]/10 text-[#5A2632]"
-                              : "bg-[#F3EEE7] text-[#17212B]/60"
+                              : "bg-[#F3EEE7] text-[#17212B]/65"
                           }`}
                         >
                           {p.hasRecord ? "Preenchido" : "Pendente"}
@@ -4217,7 +4220,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                             setSelectedPatient(p.name);
                             setPanelTab("perfil");
                           }}
-                          className="px-4 py-1.5 rounded-full border border-[#5A2632] text-[#5A2632] font-semibold hover:bg-[#5A2632] hover:text-[#F3EEE7] transition-all"
+                          className="px-4 py-1.5 rounded-full border border-[#5A2632] text-[#5A2632] font-bold hover:bg-[#5A2632] hover:text-[#F3EEE7] transition-all"
                         >
                           Abrir perfil
                         </button>
@@ -4236,10 +4239,10 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
         <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-8">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#B8B0A7]/20 pb-5">
             <div>
-              <span className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
+              <span className="text-xs uppercase tracking-wider font-bold text-[#5A2632]">
                 Prontuário & Acompanhamento
               </span>
-              <h2 className="font-serif text-3xl font-normal text-[#17212B]">
+              <h2 className="font-serif text-3xl font-bold text-[#17212B]">
                 {activePatientObj.name}
               </h2>
             </div>
@@ -4249,7 +4252,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                 <select
                   value={activePatientObj.name}
                   onChange={(e) => setSelectedPatient(e.target.value)}
-                  className="px-4 py-2 rounded-full bg-[#F3EEE7] border border-[#B8B0A7]/40 text-xs font-semibold"
+                  className="px-4 py-2 rounded-full bg-[#F3EEE7] border border-[#B8B0A7]/40 text-xs font-bold"
                 >
                   {patientDirectory.map((p) => (
                     <option key={p.name} value={p.name}>
@@ -4266,7 +4269,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                   markThreadReadByTherapist(activePatientObj.name);
                   setPanelTab("mensagens");
                 }}
-                className="px-4 py-2 rounded-full bg-[#5A2632] text-[#F3EEE7] text-xs font-semibold inline-flex items-center"
+                className="px-4 py-2 rounded-full bg-[#5A2632] text-[#F3EEE7] text-xs font-bold inline-flex items-center"
               >
                 <MessageSquare className="w-3.5 h-3.5 mr-1.5" />
                 Mensagem
@@ -4274,7 +4277,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
             </div>
           </div>
 
-          <div className="flex gap-6 border-b border-[#B8B0A7]/20 text-xs font-semibold">
+          <div className="flex gap-6 border-b border-[#B8B0A7]/20 text-xs font-bold">
             {[
               { id: "visao_geral", label: "Visão Geral" },
               { id: "questionario", label: "Questionário Inicial" },
@@ -4286,7 +4289,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                 className={`pb-2 border-b-2 transition-colors ${
                   profileSubTab === sub.id
                     ? "border-[#5A2632] text-[#5A2632]"
-                    : "border-transparent text-[#17212B]/60"
+                    : "border-transparent text-[#17212B]/65"
                 }`}
               >
                 {sub.label}
@@ -4298,31 +4301,31 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
             <div className="space-y-8">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 text-xs">
                 <div>
-                  <span className="text-[#17212B]/60 block uppercase text-[10px] font-semibold">
+                  <span className="text-[#17212B]/65 block uppercase text-[10px] font-bold">
                     Nome completo
                   </span>
-                  <span className="font-semibold text-[#17212B] text-sm">
+                  <span className="font-bold text-[#17212B] text-sm">
                     {activePatientObj.name}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[#17212B]/60 block uppercase text-[10px] font-semibold">
+                  <span className="text-[#17212B]/65 block uppercase text-[10px] font-bold">
                     E-mail
                   </span>
-                  <span className="font-semibold text-[#17212B] text-sm">
+                  <span className="font-bold text-[#17212B] text-sm">
                     {activePatientObj.email || "Não informado"}
                   </span>
                 </div>
               </div>
 
               {recordStatusMsg && (
-                <div className="p-3 rounded-xl bg-[#5A2632]/10 text-xs font-semibold text-[#5A2632]">
+                <div className="p-3 rounded-xl bg-[#5A2632]/10 text-xs font-bold text-[#5A2632]">
                   {recordStatusMsg}
                 </div>
               )}
 
               {recordWarningMsg && (
-                <div className="p-3 rounded-xl bg-[#17212B] text-xs text-[#F3EEE7]">
+                <div className="p-3 rounded-xl bg-[#17212B] text-xs font-medium text-[#F3EEE7]">
                   {recordWarningMsg}
                 </div>
               )}
@@ -4362,11 +4365,11 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                     className="p-6 rounded-2xl bg-[#F3EEE7]/45 border border-[#B8B0A7]/30 space-y-5"
                   >
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1">
-                      <h3 className="text-xs uppercase tracking-wider font-semibold text-[#5A2632]">
+                      <h3 className="text-xs uppercase tracking-wider font-bold text-[#5A2632]">
                         {sec.title}
                       </h3>
                       {sec.entries.length > 0 && (
-                        <span className="text-[11px] text-[#17212B]/60">
+                        <span className="text-[11px] font-semibold text-[#17212B]/65">
                           Última atualização: {sec.entries[0].timestamp}
                         </span>
                       )}
@@ -4378,7 +4381,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         value={sec.draft}
                         onChange={(e) => sec.setDraft(e.target.value)}
                         placeholder={sec.placeholder}
-                        className="w-full px-4 py-3 rounded-xl bg-white border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+                        className="w-full px-4 py-3 rounded-xl bg-white border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
                       />
                       <div className="flex justify-end">
                         <button
@@ -4387,7 +4390,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                             handleAddDatedNote(sec.key, sec.draft, sec.setDraft)
                           }
                           disabled={!sec.draft.trim()}
-                          className={`px-5 py-2 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center transition-all ${
+                          className={`px-5 py-2 rounded-full text-xs uppercase tracking-wider font-bold inline-flex items-center transition-all ${
                             sec.draft.trim()
                               ? "bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7]"
                               : "bg-[#B8B0A7]/30 text-[#17212B]/40 cursor-not-allowed"
@@ -4401,13 +4404,13 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
 
                     <div className="p-5 rounded-2xl bg-[#17212B] text-[#F3EEE7] space-y-3">
                       <div className="flex justify-between items-center">
-                        <span className="text-[11px] uppercase tracking-wider font-semibold text-[#C49A9A]">
+                        <span className="text-[11px] uppercase tracking-wider font-bold text-[#C49A9A]">
                           Histórico de {sec.title} ({sec.entries.length})
                         </span>
                       </div>
 
                       {sec.entries.length === 0 ? (
-                        <p className="text-xs text-[#F3EEE7]/65">
+                        <p className="text-xs font-medium text-[#F3EEE7]/70">
                           Nenhum registro adicionado nesta seção ainda.
                         </p>
                       ) : (
@@ -4417,10 +4420,10 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                               key={entry.id}
                               className="p-4 rounded-xl bg-white/10 border border-white/15 space-y-1.5"
                             >
-                              <span className="text-[11px] font-semibold text-[#C49A9A] block">
+                              <span className="text-[11px] font-bold text-[#C49A9A] block">
                                 {entry.timestamp} | {entry.author}
                               </span>
-                              <p className="text-xs sm:text-sm text-[#F3EEE7]/95 whitespace-pre-wrap leading-relaxed">
+                              <p className="text-xs sm:text-sm font-medium text-[#F3EEE7]/95 whitespace-pre-wrap leading-relaxed">
                                 {entry.text}
                               </p>
                             </div>
@@ -4433,11 +4436,11 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
               </div>
 
               <div className="space-y-3">
-                <h3 className="font-serif text-xl font-normal text-[#17212B]">
+                <h3 className="font-serif text-xl font-bold text-[#17212B]">
                   Sessões
                 </h3>
                 {patientAppointments.length === 0 ? (
-                  <p className="text-xs text-[#17212B]/60">
+                  <p className="text-xs font-medium text-[#17212B]/65">
                     Nenhuma sessão registrada para este paciente.
                   </p>
                 ) : (
@@ -4447,10 +4450,10 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         key={s.id}
                         className="p-4 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 flex justify-between items-center text-xs"
                       >
-                        <span className="font-semibold text-[#17212B]">
+                        <span className="font-bold text-[#17212B]">
                           {s.appointment_date} • {s.appointment_time}
                         </span>
-                        <span className="px-3 py-1 rounded-full bg-[#5A2632]/10 text-[#5A2632] font-semibold">
+                        <span className="px-3 py-1 rounded-full bg-[#5A2632]/10 text-[#5A2632] font-bold">
                           {s.status || "Agendada"}
                         </span>
                       </div>
@@ -4465,10 +4468,10 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
             <div className="space-y-6">
               {patientQuizHistory.length === 0 ? (
                 <div className="p-6 rounded-2xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/30 space-y-2">
-                  <h3 className="font-serif text-xl font-normal text-[#17212B]">
+                  <h3 className="font-serif text-xl font-bold text-[#17212B]">
                     Questionário Inicial
                   </h3>
-                  <p className="text-xs text-[#17212B]/70">
+                  <p className="text-xs font-medium text-[#17212B]/75">
                     Ainda não há respostas registradas no questionário "Como
                     você está?" vinculadas a{" "}
                     <strong>{activePatientObj.name}</strong>.
@@ -4503,31 +4506,30 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                     >
                       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-[#B8B0A7]/20 pb-4">
                         <div>
-                          <span className="text-[11px] uppercase tracking-wider font-semibold text-[#5A2632] block">
+                          <span className="text-[11px] uppercase tracking-wider font-bold text-[#5A2632] block">
                             {matchedFeedback?.tag || "Devolutiva do Questionário"}
                           </span>
-                          <h3 className="font-serif text-2xl font-normal text-[#17212B]">
+                          <h3 className="font-serif text-2xl font-bold text-[#17212B]">
                             {q.feedback_title || "Devolutiva gerada"}
                           </h3>
                         </div>
                         {q.created_at && (
-                          <span className="text-[11px] text-[#17212B]/60">
+                          <span className="text-[11px] font-semibold text-[#17212B]/65">
                             Respondido em {formatNoteTimestamp(q.created_at)}
                           </span>
                         )}
                       </div>
 
-                      {/* Bloco direto de orientação clínica para conduzir o atendimento */}
                       <div className="p-6 rounded-2xl bg-[#17212B] text-[#F3EEE7] space-y-3">
-                        <span className="text-[11px] uppercase tracking-wider font-semibold text-[#C49A9A] block">
+                        <span className="text-[11px] uppercase tracking-wider font-bold text-[#C49A9A] block">
                           Como seguir o atendimento (Orientação Clínica)
                         </span>
-                        <p className="text-xs sm:text-sm text-[#F3EEE7]/95 leading-relaxed">
+                        <p className="text-xs sm:text-sm font-medium text-[#F3EEE7]/95 leading-relaxed">
                           {matchedFeedback?.clinicalGuidance ||
                             "Iniciar o atendimento investigando a função dos comportamentos relatados nas áreas de maior tensão, mapeando gatilhos cotidianos e valores prioritários do paciente."}
                         </p>
                         {topAreaBlock && (
-                          <p className="text-xs text-[#C49A9A]">
+                          <p className="text-xs font-medium text-[#C49A9A]">
                             Eixo prioritário de investigação:{" "}
                             <strong>
                               {topAreaBlock.title} ({Number(topArea[1]).toFixed(1)}
@@ -4539,9 +4541,9 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                       </div>
 
                       {matchedFeedback && (
-                        <div className="space-y-4 text-xs sm:text-sm text-[#17212B]/85 leading-relaxed">
+                        <div className="space-y-4 text-xs sm:text-sm font-medium text-[#17212B]/85 leading-relaxed">
                           <div className="p-4 rounded-xl bg-white border border-[#B8B0A7]/20">
-                            <span className="text-[11px] uppercase font-semibold text-[#5A2632] block mb-1">
+                            <span className="text-[11px] uppercase font-bold text-[#5A2632] block mb-1">
                               Síntese entregue ao paciente
                             </span>
                             <p>{matchedFeedback.summary}</p>
@@ -4549,13 +4551,13 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
 
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="p-4 rounded-xl bg-white border border-[#B8B0A7]/20">
-                              <span className="text-[11px] uppercase font-semibold text-[#5A2632] block mb-1">
+                              <span className="text-[11px] uppercase font-bold text-[#5A2632] block mb-1">
                                 Padrão observado
                               </span>
                               <p>{matchedFeedback.pattern}</p>
                             </div>
                             <div className="p-4 rounded-xl bg-white border border-[#B8B0A7]/20">
-                              <span className="text-[11px] uppercase font-semibold text-[#5A2632] block mb-1">
+                              <span className="text-[11px] uppercase font-bold text-[#5A2632] block mb-1">
                                 Sugestão prática entregue
                               </span>
                               <p>{matchedFeedback.action}</p>
@@ -4563,10 +4565,10 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                           </div>
 
                           <div className="p-4 rounded-xl bg-white border border-[#B8B0A7]/20">
-                            <span className="text-[11px] uppercase font-semibold text-[#5A2632] block mb-1">
+                            <span className="text-[11px] uppercase font-bold text-[#5A2632] block mb-1">
                               Pergunta disparadora para sessão
                             </span>
-                            <p className="font-serif italic text-base text-[#17212B]">
+                            <p className="font-serif italic font-semibold text-base text-[#17212B]">
                               "{matchedFeedback.reflection}"
                             </p>
                           </div>
@@ -4575,7 +4577,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
 
                       {sortedAreas.length > 0 && (
                         <div className="space-y-3 pt-2">
-                          <span className="text-[11px] uppercase tracking-wider font-semibold text-[#17212B] block">
+                          <span className="text-[11px] uppercase tracking-wider font-bold text-[#17212B] block">
                             Indicadores por Área (1 = menor tensão • 5 = maior
                             atenção)
                           </span>
@@ -4589,15 +4591,15 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                                   key={areaKey}
                                   className="p-3 rounded-xl bg-white border border-[#B8B0A7]/25"
                                 >
-                                  <span className="text-[10px] uppercase text-[#17212B]/60 block">
+                                  <span className="text-[10px] uppercase font-bold text-[#17212B]/65 block">
                                     {blockInfo?.title || areaKey}
                                   </span>
                                   <div className="flex items-baseline justify-between mt-1">
-                                    <span className="text-base font-semibold text-[#5A2632]">
+                                    <span className="text-base font-bold text-[#5A2632]">
                                       {Number(val).toFixed(1)}
                                     </span>
                                     {index === 0 && (
-                                      <span className="text-[10px] font-semibold text-[#5A2632] bg-[#5A2632]/10 px-2 py-0.5 rounded-full">
+                                      <span className="text-[10px] font-bold text-[#5A2632] bg-[#5A2632]/10 px-2 py-0.5 rounded-full">
                                         Prioritária
                                       </span>
                                     )}
@@ -4611,7 +4613,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
 
                       {answeredQuestions.length > 0 && (
                         <div className="space-y-2 pt-2">
-                          <span className="text-[11px] uppercase tracking-wider font-semibold text-[#17212B] block">
+                          <span className="text-[11px] uppercase tracking-wider font-bold text-[#17212B] block">
                             Respostas completas do questionário (
                             {answeredQuestions.length})
                           </span>
@@ -4626,10 +4628,10 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                                   key={item.id}
                                   className="p-3 rounded-xl bg-white border border-[#B8B0A7]/20 flex justify-between items-start gap-4 text-xs"
                                 >
-                                  <span className="text-[#17212B]/85">
+                                  <span className="font-medium text-[#17212B]/85">
                                     {item.id}. {item.text}
                                   </span>
-                                  <span className="px-2.5 py-0.5 rounded-full bg-[#5A2632]/10 text-[#5A2632] font-semibold shrink-0">
+                                  <span className="px-2.5 py-0.5 rounded-full bg-[#5A2632]/10 text-[#5A2632] font-bold shrink-0">
                                     {rawVal}/5{" "}
                                     {labelObj ? `(${labelObj.label})` : ""}
                                   </span>
@@ -4653,7 +4655,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 bg-white/90 backdrop-blur-md rounded-2xl border border-[#B8B0A7]/30 shadow-sm overflow-hidden min-h-[520px]">
           <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#B8B0A7]/25 p-5 flex flex-col gap-4 bg-[#F3EEE7]/35">
             <div className="flex items-center justify-between">
-              <h2 className="font-serif text-2xl font-normal text-[#17212B]">
+              <h2 className="font-serif text-2xl font-bold text-[#17212B]">
                 Chat
               </h2>
             </div>
@@ -4665,7 +4667,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                 value={chatSearch}
                 onChange={(e) => setChatSearch(e.target.value)}
                 placeholder="Buscar conversa..."
-                className="w-full pl-9 pr-3 py-2 rounded-full bg-white border border-[#B8B0A7]/40 text-xs focus:outline-none focus:border-[#5A2632]"
+                className="w-full pl-9 pr-3 py-2 rounded-full bg-white border border-[#B8B0A7]/40 text-xs font-medium focus:outline-none focus:border-[#5A2632]"
               />
             </div>
 
@@ -4679,7 +4681,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                   type="button"
                   key={cf.id}
                   onClick={() => setChatFilter(cf.id)}
-                  className={`px-3 py-1 rounded-full font-semibold ${
+                  className={`px-3 py-1 rounded-full font-bold ${
                     chatFilter === cf.id
                       ? "bg-[#5A2632] text-[#F3EEE7]"
                       : "bg-white text-[#17212B] border border-[#B8B0A7]/30"
@@ -4692,7 +4694,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
 
             <div className="space-y-1.5 overflow-y-auto flex-grow">
               {chatContacts.length === 0 ? (
-                <p className="text-xs text-[#17212B]/60 py-6 text-center">
+                <p className="text-xs font-medium text-[#17212B]/65 py-6 text-center">
                   Nenhum paciente encontrado.
                 </p>
               ) : (
@@ -4713,7 +4715,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                       }`}
                     >
                       <div
-                        className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${
+                        className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                           isSelected
                             ? "bg-[#F3EEE7] text-[#5A2632]"
                             : "bg-[#5A2632]/15 text-[#5A2632]"
@@ -4723,7 +4725,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                       </div>
                       <div className="min-w-0 flex-grow">
                         <div className="flex justify-between items-center gap-2">
-                          <span className="text-xs font-semibold truncate">
+                          <span className="text-xs font-bold truncate">
                             {contact.name}
                           </span>
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -4740,10 +4742,10 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                             )}
                             {contact.lastMsg && (
                               <span
-                                className={`text-[10px] ${
+                                className={`text-[10px] font-semibold ${
                                   isSelected
                                     ? "text-[#F3EEE7]/80"
-                                    : "text-[#17212B]/50"
+                                    : "text-[#17212B]/55"
                                 }`}
                               >
                                 {contact.lastMsg.time}
@@ -4752,7 +4754,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                           </div>
                         </div>
                         <p
-                          className={`text-[11px] truncate mt-0.5 ${
+                          className={`text-[11px] font-medium truncate mt-0.5 ${
                             isSelected
                               ? "text-[#F3EEE7]/85"
                               : "text-[#17212B]/65"
@@ -4775,10 +4777,10 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
               <>
                 <div className="px-6 py-4 border-b border-[#B8B0A7]/25 flex justify-between items-center bg-[#F3EEE7]/20">
                   <div>
-                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[#5A2632] block">
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-[#5A2632] block">
                       Conversa direta
                     </span>
-                    <h3 className="font-serif text-xl font-normal text-[#17212B]">
+                    <h3 className="font-serif text-xl font-bold text-[#17212B]">
                       {currentChatRecipient}
                     </h3>
                   </div>
@@ -4788,7 +4790,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                       setSelectedPatient(currentChatRecipient);
                       setPanelTab("perfil");
                     }}
-                    className="px-4 py-1.5 rounded-full border border-[#5A2632] text-[#5A2632] text-xs font-semibold hover:bg-[#5A2632] hover:text-[#F3EEE7] transition-all"
+                    className="px-4 py-1.5 rounded-full border border-[#5A2632] text-[#5A2632] text-xs font-bold hover:bg-[#5A2632] hover:text-[#F3EEE7] transition-all"
                   >
                     Abrir prontuário
                   </button>
@@ -4798,7 +4800,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                   {activeThreadMessages.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-2">
                       <MessageSquare className="w-8 h-8 text-[#5A2632]/40" />
-                      <p className="text-xs text-[#17212B]/60 max-w-xs">
+                      <p className="text-xs font-medium text-[#17212B]/65 max-w-xs">
                         Nenhuma mensagem enviada para {currentChatRecipient}{" "}
                         ainda. Escreva abaixo para iniciar o diálogo.
                       </p>
@@ -4814,7 +4816,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         }`}
                       >
                         <div
-                          className={`max-w-[78%] px-4 py-3 rounded-2xl text-xs sm:text-sm space-y-1 shadow-sm ${
+                          className={`max-w-[78%] px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium space-y-1 shadow-sm ${
                             msg.sender === "therapist"
                               ? "bg-[#5A2632] text-[#F3EEE7] rounded-br-sm"
                               : "bg-[#F3EEE7] text-[#17212B] rounded-bl-sm"
@@ -4822,7 +4824,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         >
                           <p className="leading-relaxed">{msg.text}</p>
                           <span
-                            className={`text-[10px] block text-right ${
+                            className={`text-[10px] font-semibold block text-right ${
                               msg.sender === "therapist"
                                 ? "text-[#F3EEE7]/75"
                                 : "text-[#17212B]/55"
@@ -4845,11 +4847,11 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
                     placeholder={`Escreva uma mensagem para ${currentChatRecipient}...`}
-                    className="flex-grow px-4 py-3 rounded-full bg-[#F3EEE7]/60 border border-[#B8B0A7]/40 text-xs focus:outline-none focus:border-[#5A2632]"
+                    className="flex-grow px-4 py-3 rounded-full bg-[#F3EEE7]/60 border border-[#B8B0A7]/40 text-xs font-medium focus:outline-none focus:border-[#5A2632]"
                   />
                   <button
                     type="submit"
-                    className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-semibold rounded-full inline-flex items-center shrink-0"
+                    className="px-6 py-3 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full inline-flex items-center shrink-0"
                   >
                     <Send className="w-3.5 h-3.5 mr-1.5" />
                     Enviar
@@ -4859,7 +4861,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
             ) : (
               <div className="flex-grow flex flex-col items-center justify-center p-10 text-center space-y-2">
                 <MessageSquare className="w-9 h-9 text-[#5A2632]/40" />
-                <p className="text-sm text-[#17212B]/70">
+                <p className="text-sm font-medium text-[#17212B]/75">
                   Selecione um paciente na coluna ao lado para abrir o chat.
                 </p>
               </div>
