@@ -1817,14 +1817,84 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
   const [paymentMethod, setPaymentMethod] = useState("pix");
   const [patientName, setPatientName] = useState(patient.name || "");
   const [patientEmail, setPatientEmail] = useState(patient.email || "");
+  // CPF mantido apenas em memória / trânsito para o Asaas (não é salvo no Supabase nem no localStorage)
+  const [patientCpf, setPatientCpf] = useState("");
+  const [basePrice, setBasePrice] = useState(200);
+  const [codeInput, setCodeInput] = useState("");
+  const [appliedCode, setAppliedCode] = useState(null);
+  const [codeFeedback, setCodeFeedback] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [paymentResult, setPaymentResult] = useState(null);
+  const [paymentError, setPaymentError] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase
+      .from("clinic_settings")
+      .select("session_price")
+      .eq("id", "default")
+      .single()
+      .then(({ data }) => {
+        if (data?.session_price) {
+          setBasePrice(Number(data.session_price));
+        }
+      });
+  }, []);
+
+  const handleApplyCode = async () => {
+    setCodeFeedback("");
+    const cleaned = codeInput.trim().toUpperCase();
+    if (!cleaned) {
+      setAppliedCode(null);
+      return;
+    }
+    if (!supabase) {
+      setCodeFeedback("Não foi possível validar o código agora.");
+      return;
+    }
+    const { data } = await supabase
+      .from("discount_codes")
+      .select("*")
+      .eq("code", cleaned)
+      .eq("active", true)
+      .single();
+
+    if (!data) {
+      setAppliedCode(null);
+      setCodeFeedback("Código inválido ou inativo.");
+    } else {
+      setAppliedCode(data);
+      setCodeFeedback(
+        data.discount_type === "percent"
+          ? `Código aplicado: ${data.discount_value}% de desconto.`
+          : `Código aplicado: R$ ${Number(data.discount_value).toFixed(2)} de desconto.`
+      );
+    }
+  };
+
+  const finalPrice = React.useMemo(() => {
+    if (!appliedCode) return basePrice;
+    if (appliedCode.discount_type === "percent") {
+      return Math.max(
+        5,
+        basePrice * (1 - Number(appliedCode.discount_value) / 100)
+      );
+    }
+    return Math.max(5, basePrice - Number(appliedCode.discount_value));
+  }, [basePrice, appliedCode]);
 
   const handleConfirmBooking = async (e) => {
     e.preventDefault();
-    if (!selectedTime) return;
+    if (!selectedTime || submitting) return;
+    setSubmitting(true);
+    setPaymentError("");
+
     const cleanName = patientName.trim() || "Paciente";
     const cleanEmail = patientEmail.trim();
+    const cleanCpf = patientCpf.replace(/\D/g, "");
     let generatedMeetLink = "";
+    let createdAppointmentId = null;
 
     if (supabase) {
       try {
@@ -1848,29 +1918,67 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
       }
 
       try {
-        await supabase.from("appointments").insert([
-          {
-            patient_name: cleanName,
-            patient_email: cleanEmail,
-            appointment_date: selectedDay,
-            appointment_time: selectedTime,
-            payment_method: paymentMethod,
-            status: "Confirmada",
-            meet_link: generatedMeetLink || null,
-          },
-        ]);
+        const { data: apptRows } = await supabase
+          .from("appointments")
+          .insert([
+            {
+              patient_name: cleanName,
+              patient_email: cleanEmail,
+              appointment_date: selectedDay,
+              appointment_time: selectedTime,
+              payment_method: paymentMethod,
+              status: "Aguardando pagamento",
+              meet_link: generatedMeetLink || null,
+            },
+          ])
+          .select();
+
+        if (apptRows && apptRows[0]?.id) {
+          createdAppointmentId = apptRows[0].id;
+        }
       } catch {
         // segue atualizando estado local
       }
+
+      try {
+        const { data: payData, error: payErr } = await supabase.functions.invoke(
+          "create-asaas-payment",
+          {
+            body: {
+              patientName: cleanName,
+              patientEmail: cleanEmail,
+              patientCpfCnpj: cleanCpf || undefined,
+              appointmentDate: selectedDay,
+              appointmentTime: selectedTime,
+              paymentMethod,
+              value: Number(finalPrice.toFixed(2)),
+              appointmentId: createdAppointmentId || undefined,
+            },
+          }
+        );
+
+        if (payErr || payData?.error) {
+          setPaymentError(
+            payData?.error || payErr?.message || "Erro ao gerar cobrança no Asaas."
+          );
+        } else if (payData) {
+          setPaymentResult(payData);
+        }
+      } catch (err) {
+        setPaymentError(err?.message || "Erro de conexão com o pagamento.");
+      }
     }
 
+    // Limpa CPF da memória após o envio
+    setPatientCpf("");
+
     const newSession = {
-      id: `SESS-${Math.floor(1000 + Math.random() * 9000)}`,
+      id: createdAppointmentId || `SESS-${Math.floor(1000 + Math.random() * 9000)}`,
       date: selectedDay,
       time: selectedTime,
       type: "Psicoterapia Individual Online",
       psychologist: "Ronald (CRP 05/55133)",
-      paid: true,
+      paid: false,
       meetLink: generatedMeetLink,
     };
 
@@ -1884,13 +1992,14 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
         {
           id: newSession.id,
           date: `${selectedDay} (${selectedTime})`,
-          value: paymentMethod === "pix" ? "Pix" : "Cartão",
-          status: "Agendada",
+          value: `R$ ${finalPrice.toFixed(2)} (${paymentMethod === "pix" ? "Pix" : "Cartão"})`,
+          status: "Aguardando pagamento",
         },
         ...(prev.history || []),
       ],
     }));
 
+    setSubmitting(false);
     setConfirmed(true);
   };
 
@@ -1902,13 +2011,78 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
             <CheckCircle2 className="w-8 h-8" />
           </div>
           <h2 className="font-serif text-3xl font-bold text-[#17212B]">
-            Solicitação Registrada
+            Horário Reservado
           </h2>
           <p className="text-sm text-[#17212B]/85 leading-relaxed">
-            Seu horário ({selectedDay} às {selectedTime}) foi registrado para{" "}
-            <strong>{patientName}</strong>. Você já pode acompanhar os detalhes
-            e o link da sala do Google Meet na Área do Paciente.
+            Seu horário (<strong>{selectedDay} às {selectedTime}</strong>) foi
+            registrado para <strong>{patientName}</strong>.
           </p>
+
+          {paymentError && (
+            <div className="p-4 rounded-xl bg-[#5A2632]/10 border border-[#5A2632]/30 text-xs text-[#5A2632] font-semibold">
+              {paymentError}
+            </div>
+          )}
+
+          {paymentResult && (
+            <div className="p-6 rounded-2xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/30 space-y-4">
+              <h3 className="font-serif text-xl font-bold text-[#17212B]">
+                Pagamento — R$ {finalPrice.toFixed(2).replace(".", ",")}
+              </h3>
+
+              {paymentResult.pixImage ? (
+                <div className="space-y-3">
+                  <p className="text-xs text-[#17212B]/75">
+                    Escaneie o QR Code abaixo ou copie o código Pix para
+                    confirmar sua consulta:
+                  </p>
+                  <img
+                    src={`data:image/png;base64,${paymentResult.pixImage}`}
+                    alt="QR Code Pix"
+                    className="w-48 h-48 mx-auto rounded-xl border border-[#B8B0A7]/40 bg-white p-2"
+                  />
+                  {paymentResult.pixPayload && (
+                    <div className="space-y-2">
+                      <textarea
+                        readOnly
+                        rows={3}
+                        value={paymentResult.pixPayload}
+                        className="w-full text-[11px] p-3 rounded-xl border border-[#B8B0A7]/40 bg-white text-[#17212B]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(paymentResult.pixPayload);
+                        }}
+                        className="px-5 py-2 rounded-full bg-[#17212B] text-[#F3EEE7] text-xs font-bold hover:bg-[#5A2632] transition-all"
+                      >
+                        Copiar código Pix
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                paymentResult.invoiceUrl && (
+                  <div className="space-y-3">
+                    <p className="text-xs text-[#17212B]/75">
+                      Clique no botão abaixo para concluir o pagamento em
+                      ambiente seguro:
+                    </p>
+                    <a
+                      href={paymentResult.invoiceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center px-6 py-3.5 bg-[#17212B] hover:bg-[#5A2632] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full transition-all"
+                    >
+                      <CreditCard className="w-4 h-4 mr-2" />
+                      Pagar com Cartão
+                    </a>
+                  </div>
+                )
+              )}
+            </div>
+          )}
+
           <button
             onClick={() => setActiveTab("paciente")}
             className="px-8 py-3.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full"
@@ -1983,7 +2157,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="space-y-1.5">
             <label className="text-xs uppercase tracking-wider font-bold text-[#17212B]">
               Nome completo
@@ -2010,6 +2184,65 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
               className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
             />
           </div>
+          <div className="space-y-1.5">
+            <label className="text-xs uppercase tracking-wider font-bold text-[#17212B]">
+              CPF (para recibo/nota)
+            </label>
+            <input
+              type="text"
+              value={patientCpf}
+              onChange={(e) => setPatientCpf(e.target.value)}
+              placeholder="000.000.000-00"
+              className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
+            />
+          </div>
+        </div>
+
+        {/* Código opcional */}
+        <div className="p-5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/30 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1.5 flex-grow max-w-sm">
+            <label className="text-xs uppercase tracking-wider font-bold text-[#5A2632] block">
+              Código (opcional)
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={codeInput}
+                onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                placeholder="Digite seu código"
+                className="flex-grow px-4 py-2.5 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs uppercase font-bold focus:outline-none focus:border-[#5A2632]"
+              />
+              <button
+                type="button"
+                onClick={handleApplyCode}
+                className="px-4 py-2.5 rounded-xl bg-[#17212B] text-[#F3EEE7] text-xs font-bold hover:bg-[#5A2632] transition-all"
+              >
+                Aplicar
+              </button>
+            </div>
+            {codeFeedback && (
+              <span
+                className={`text-[11px] font-semibold block ${
+                  appliedCode ? "text-emerald-800" : "text-[#5A2632]"
+                }`}
+              >
+                {codeFeedback}
+              </span>
+            )}
+          </div>
+          <div className="text-right">
+            <span className="text-[11px] uppercase tracking-wider text-[#17212B]/65 block font-bold">
+              Valor da sessão
+            </span>
+            {appliedCode && (
+              <span className="text-xs line-through text-[#17212B]/50 mr-2">
+                R$ {basePrice.toFixed(2).replace(".", ",")}
+              </span>
+            )}
+            <span className="font-serif text-2xl font-bold text-[#5A2632]">
+              R$ {finalPrice.toFixed(2).replace(".", ",")}
+            </span>
+          </div>
         </div>
 
         <div className="space-y-3">
@@ -2030,7 +2263,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
               <div>
                 <span className="text-xs font-bold block">Pix</span>
                 <span className="text-[11px] text-[#17212B]/65">
-                  Confirmação rápida
+                  QR Code na tela e confirmação imediata
                 </span>
               </div>
             </button>
@@ -2049,7 +2282,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
                   Cartão de Crédito
                 </span>
                 <span className="text-[11px] text-[#17212B]/65">
-                  Link seguro
+                  Link seguro Asaas
                 </span>
               </div>
             </button>
@@ -2059,14 +2292,14 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
         <div className="pt-4 border-t border-[#B8B0A7]/20 flex justify-end">
           <button
             type="submit"
-            disabled={!selectedTime}
+            disabled={!selectedTime || submitting}
             className={`px-8 py-4 text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full shadow-md ${
-              selectedTime
+              selectedTime && !submitting
                 ? "bg-[#5A2632] hover:bg-[#461d27]"
                 : "bg-[#B8B0A7]/50 cursor-not-allowed"
             }`}
           >
-            Confirmar Horário
+            {submitting ? "Gerando cobrança..." : "Confirmar Horário"}
           </button>
         </div>
       </form>
@@ -2202,7 +2435,7 @@ function AreaPacienteView({
               time: latestAppt.appointment_time,
               type: "Psicoterapia Individual Online",
               psychologist: "Ronald (CRP 05/55133)",
-              paid: true,
+              paid: latestAppt.status === "Confirmada",
               meetLink: latestAppt.meet_link || "",
             }
           : patient.nextSession;
@@ -2788,7 +3021,7 @@ function AreaPacienteView({
               </span>
               {patient.nextSession && (
                 <span className="px-3 py-1 rounded-full bg-[#5A2632]/10 text-[#5A2632] text-[11px] font-bold">
-                  Confirmada
+                  {patient.nextSession.paid ? "Confirmada" : "Aguardando pagamento"}
                 </span>
               )}
             </div>
@@ -3048,6 +3281,233 @@ function AreaPacienteView({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function ValoresCodigosTab() {
+  const [sessionPrice, setSessionPrice] = useState(200);
+  const [savingPrice, setSavingPrice] = useState(false);
+  const [priceMsg, setPriceMsg] = useState("");
+
+  const [codes, setCodes] = useState([]);
+  const [newCode, setNewCode] = useState("");
+  const [discountType, setDiscountType] = useState("percent");
+  const [discountValue, setDiscountValue] = useState("");
+  const [loadingCodes, setLoadingCodes] = useState(false);
+
+  const loadData = async () => {
+    if (!supabase) return;
+    setLoadingCodes(true);
+    const [{ data: settings }, { data: codeList }] = await Promise.all([
+      supabase
+        .from("clinic_settings")
+        .select("session_price")
+        .eq("id", "default")
+        .single(),
+      supabase
+        .from("discount_codes")
+        .select("*")
+        .order("created_at", { ascending: false }),
+    ]);
+    if (settings?.session_price) {
+      setSessionPrice(Number(settings.session_price));
+    }
+    setCodes(codeList || []);
+    setLoadingCodes(false);
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const handleSavePrice = async (e) => {
+    e.preventDefault();
+    if (!supabase) return;
+    setSavingPrice(true);
+    setPriceMsg("");
+    const { error } = await supabase.from("clinic_settings").upsert({
+      id: "default",
+      session_price: Number(sessionPrice),
+      updated_at: new Date().toISOString(),
+    });
+    setPriceMsg(error ? "Erro ao salvar valor." : "Valor atualizado com sucesso!");
+    setSavingPrice(false);
+  };
+
+  const handleCreateCode = async (e) => {
+    e.preventDefault();
+    if (!supabase || !newCode.trim() || !discountValue) return;
+    const { error } = await supabase.from("discount_codes").insert({
+      code: newCode.trim().toUpperCase(),
+      discount_type: discountType,
+      discount_value: Number(discountValue),
+      active: true,
+    });
+    if (!error) {
+      setNewCode("");
+      setDiscountValue("");
+      loadData();
+    } else {
+      alert("Erro ao criar código (verifique se ele já existe).");
+    }
+  };
+
+  const toggleCodeActive = async (id, currentActive) => {
+    if (!supabase) return;
+    await supabase
+      .from("discount_codes")
+      .update({ active: !currentActive })
+      .eq("id", id);
+    loadData();
+  };
+
+  const deleteCode = async (id) => {
+    if (!supabase) return;
+    if (!window.confirm("Deseja realmente excluir este código?")) return;
+    await supabase.from("discount_codes").delete().eq("id", id);
+    loadData();
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-4">
+        <div>
+          <h2 className="font-serif text-2xl font-bold text-[#17212B]">
+            Valor atual da sessão
+          </h2>
+          <p className="text-xs text-[#17212B]/70">
+            Este valor é exibido automaticamente na página de agendamento.
+          </p>
+        </div>
+
+        <form onSubmit={handleSavePrice} className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1">
+            <label className="text-[11px] uppercase tracking-wider font-bold text-[#5A2632] block">
+              Valor padrão (R$)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min="5"
+              required
+              value={sessionPrice}
+              onChange={(e) => setSessionPrice(e.target.value)}
+              className="w-40 px-4 py-2.5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-bold text-[#17212B]"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={savingPrice}
+            className="px-6 py-2.5 rounded-full bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold disabled:opacity-50"
+          >
+            {savingPrice ? "Salvando..." : "Salvar valor"}
+          </button>
+          {priceMsg && (
+            <span className="text-xs font-bold text-[#5A2632]">{priceMsg}</span>
+          )}
+        </form>
+      </div>
+
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-[#B8B0A7]/30 shadow-sm space-y-5">
+        <div>
+          <h2 className="font-serif text-2xl font-bold text-[#17212B]">
+            Códigos de acompanhamento / desconto
+          </h2>
+          <p className="text-xs text-[#17212B]/70">
+            Crie códigos para compartilhar com pacientes específicos.
+          </p>
+        </div>
+
+        <form
+          onSubmit={handleCreateCode}
+          className="grid grid-cols-1 sm:grid-cols-4 gap-3"
+        >
+          <input
+            type="text"
+            placeholder="Ex.: OIRO50"
+            required
+            value={newCode}
+            onChange={(e) => setNewCode(e.target.value.toUpperCase())}
+            className="px-4 py-2.5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-xs uppercase font-bold"
+          />
+          <select
+            value={discountType}
+            onChange={(e) => setDiscountType(e.target.value)}
+            className="px-4 py-2.5 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs font-bold"
+          >
+            <option value="percent">Percentual (%)</option>
+            <option value="fixed">Valor fixo (R$)</option>
+          </select>
+          <input
+            type="number"
+            step="0.01"
+            min="0.01"
+            required
+            placeholder={discountType === "percent" ? "Ex.: 20" : "Ex.: 50"}
+            value={discountValue}
+            onChange={(e) => setDiscountValue(e.target.value)}
+            className="px-4 py-2.5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-xs font-bold"
+          />
+          <button
+            type="submit"
+            className="px-5 py-2.5 rounded-full bg-[#17212B] hover:bg-[#5A2632] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold transition-all"
+          >
+            + Adicionar código
+          </button>
+        </form>
+
+        {loadingCodes ? (
+          <p className="text-xs text-[#17212B]/65">Carregando...</p>
+        ) : codes.length === 0 ? (
+          <p className="text-xs text-[#17212B]/65">
+            Nenhum código cadastrado ainda.
+          </p>
+        ) : (
+          <div className="divide-y divide-[#B8B0A7]/20 border border-[#B8B0A7]/30 rounded-xl overflow-hidden bg-white">
+            {codes.map((c) => (
+              <div
+                key={c.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-[#17212B]">{c.code}</span>
+                  <span className="text-[#17212B]/70">
+                    {c.discount_type === "percent"
+                      ? `${c.discount_value}% de desconto`
+                      : `R$ ${Number(c.discount_value).toFixed(2)} de desconto`}
+                  </span>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      c.active
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-[#F3EEE7] text-[#17212B]/60"
+                    }`}
+                  >
+                    {c.active ? "Ativo" : "Inativo"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleCodeActive(c.id, c.active)}
+                    className="px-3 py-1 rounded-full border border-[#B8B0A7]/40 font-bold hover:bg-[#F3EEE7]"
+                  >
+                    {c.active ? "Desativar" : "Ativar"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteCode(c.id)}
+                    className="px-3 py-1 rounded-full border border-[#5A2632]/30 text-[#5A2632] font-bold hover:bg-[#5A2632]/10"
+                  >
+                    Excluir
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -3844,6 +4304,19 @@ function PainelClinicoView({
 
         <button
           type="button"
+          onClick={() => setPanelTab("valores")}
+          className={`px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-bold inline-flex items-center transition-all ${
+            panelTab === "valores"
+              ? "bg-[#5A2632] text-[#F3EEE7] shadow-sm"
+              : "bg-white/80 text-[#17212B] border border-[#B8B0A7]/30"
+          }`}
+        >
+          <CreditCard className="w-3.5 h-3.5 mr-2" />
+          Valores & Códigos
+        </button>
+
+        <button
+          type="button"
           onClick={() => {
             setPanelTab("mensagens");
             if (currentChatRecipient) {
@@ -3933,7 +4406,6 @@ function PainelClinicoView({
             {agendaSubTab === "calendario" ? (
               agendaMode === "semana" ? (
                 <div className="space-y-4">
-                  {/* Legenda visual de cores do calendário */}
                   <div className="flex flex-wrap items-center gap-4 text-[11px] font-semibold text-[#17212B]/80 bg-[#F3EEE7]/50 px-4 py-2.5 rounded-xl border border-[#B8B0A7]/25">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="w-3 h-3 rounded bg-[#5A2632] inline-block" />
@@ -4886,7 +5358,10 @@ function PainelClinicoView({
         </div>
       )}
 
-      {/* 4. MENSAGENS EM FORMATO DE CHAT */}
+      {/* 4. VALORES & CÓDIGOS */}
+      {panelTab === "valores" && <ValoresCodigosTab />}
+
+      {/* 5. MENSAGENS EM FORMATO DE CHAT */}
       {panelTab === "mensagens" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 bg-white/90 backdrop-blur-md rounded-2xl border border-[#B8B0A7]/30 shadow-sm overflow-hidden min-h-[520px]">
           <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#B8B0A7]/25 p-5 flex flex-col gap-4 bg-[#F3EEE7]/35">
