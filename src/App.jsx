@@ -37,7 +37,7 @@ const SCALE_OPTIONS = [
   { value: 2, label: "Raramente" },
   { value: 3, label: "Às vezes" },
   { value: 4, label: "Frequentemente" },
-  { value: 5, label: "Quase sempre" },
+  { value: 5, label: "Sempre" },
 ];
 
 const BLOCKS = [
@@ -657,22 +657,19 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F3EEE7] text-[#17212B] font-sans font-medium selection:bg-[#5A2632] selection:text-[#F3EEE7]">
+    <div className="min-h-screen flex flex-col bg-[#F3EEE7] text-[#17212B] font-sans font-normal antialiased selection:bg-[#5A2632] selection:text-[#F3EEE7]">
       {/* Cabeçalho */}
       <header className="sticky top-0 z-50 bg-[#F3EEE7]/95 backdrop-blur-md border-b border-[#B8B0A7]/30">
         <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
-          <button
-            onClick={() => navigateTo("inicio")}
-            className="flex items-center space-x-3 text-left group"
-          >
-            <span className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#17212B]">
+          <div className="flex items-center space-x-3 text-left select-none">
+            <span className="font-serif text-2xl sm:text-3xl font-extrabold tracking-tight text-[#17212B]">
               oiro
             </span>
             <span className="h-4 w-[1px] bg-[#B8B0A7]/50" />
             <span className="text-[11px] uppercase tracking-[0.22em] text-[#5A2632] font-bold">
               psicologia
             </span>
-          </button>
+          </div>
 
           <nav className="hidden md:flex items-center space-x-7 text-xs font-semibold text-[#17212B]/85">
             <button
@@ -857,13 +854,13 @@ export default function App() {
       <footer className="border-t border-[#B8B0A7]/30 bg-[#17212B] text-[#F3EEE7] py-12 px-6 mt-20">
         <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
           <div className="space-y-3 md:col-span-1">
-            <span className="font-serif text-2xl font-bold tracking-tight text-[#F3EEE7]">
+            <span className="font-serif text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F3EEE7]">
               oiro
             </span>
             <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-bold block">
               psicologia
             </span>
-            <p className="text-xs font-medium text-[#F3EEE7]/80 leading-relaxed pt-2">
+            <p className="text-xs text-[#F3EEE7]/80 leading-relaxed pt-2">
               Um espaço para conversar sobre aquilo que normalmente fica difícil
               de colocar em palavras.
             </p>
@@ -873,7 +870,7 @@ export default function App() {
             <h4 className="text-xs uppercase tracking-wider font-bold text-[#C49A9A] mb-4">
               Navegação Rápida
             </h4>
-            <ul className="space-y-2 text-xs font-semibold text-[#F3EEE7]/85">
+            <ul className="space-y-2 text-xs text-[#F3EEE7]/85">
               <li>
                 <button
                   onClick={() => navigateTo("inicio")}
@@ -921,7 +918,7 @@ export default function App() {
             <h4 className="text-xs uppercase tracking-wider font-bold text-[#C49A9A] mb-4">
               Atendimento Regulado
             </h4>
-            <ul className="space-y-2 text-xs font-medium text-[#F3EEE7]/85">
+            <ul className="space-y-2 text-xs text-[#F3EEE7]/85">
               <li>Psicoterapia Individual para Adultos</li>
               <li>Atendimento 100% Online (Brasil e Exterior)</li>
               <li>Resolução CFP nº 11/2018 (Telepsicoterapia)</li>
@@ -933,9 +930,9 @@ export default function App() {
             <h4 className="text-xs uppercase tracking-wider font-bold text-[#C49A9A] mb-4">
               Responsável Técnico
             </h4>
-            <p className="text-xs font-medium text-[#F3EEE7]/85 leading-relaxed">
+            <p className="text-xs text-[#F3EEE7]/85 leading-relaxed">
               <strong className="font-bold text-[#F3EEE7]">
-                Psicólogo Ronald Pavoni — CRP 05/55133
+                Psicólogo Ronald Pavoni • CRP 05/55133
               </strong>
               <br />
               Atendimento clínico fundamentado na Análise do Comportamento e na
@@ -944,9 +941,9 @@ export default function App() {
           </div>
         </div>
 
-        <div className="max-w-6xl mx-auto pt-8 border-t border-[#F3EEE7]/10 flex flex-col sm:flex-row justify-between items-center text-[11px] font-medium text-[#B8B0A7] gap-4">
+        <div className="max-w-6xl mx-auto pt-8 border-t border-[#F3EEE7]/10 flex flex-col sm:flex-row justify-between items-center text-[11px] text-[#B8B0A7] gap-4">
           <span>
-            © {new Date().getFullYear()} Oiro Psicologia — Ronald Pavoni. Todos
+            © {new Date().getFullYear()} Oiro Psicologia • Ronald Pavoni. Todos
             os direitos reservados.
           </span>
           <span>
@@ -976,12 +973,12 @@ function HomeView({ setActiveTab }) {
               Oi, sou o Rô. Psicólogo.
             </h1>
 
-            <p className="font-serif italic font-semibold text-xl sm:text-2xl text-[#5A2632] leading-snug max-w-xl">
+            <p className="font-serif italic font-medium text-xl sm:text-2xl text-[#5A2632] leading-snug max-w-xl">
               Mas também a pessoa que conversa com você sobre aquilo que
               normalmente fica difícil de colocar em palavras.
             </p>
 
-            <p className="text-sm sm:text-base font-medium text-[#17212B]/85 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base text-[#17212B]/85 leading-relaxed max-w-xl">
               Nem sempre é fácil entender o que está acontecendo com a gente. Às
               vezes ajuda ter um lugar seguro e sem julgamentos para conversar
               sobre suas relações, escolhas profissionais e a vida que você quer
@@ -1009,7 +1006,7 @@ function HomeView({ setActiveTab }) {
           <div className="lg:col-span-5">
             <div className="bg-[#17212B] text-[#F3EEE7] p-8 sm:p-10 rounded-3xl shadow-xl relative overflow-hidden">
               <div className="relative z-10 space-y-6">
-                <p className="font-serif text-xl sm:text-2xl italic font-bold leading-relaxed text-[#F3EEE7]">
+                <p className="font-serif text-xl sm:text-2xl italic font-semibold leading-relaxed text-[#F3EEE7]">
                   "A psicologia não precisa de fórmulas prontas ou rótulos
                   distantes. Ela acontece na conversa genuína e na investigação
                   cuidadosa da nossa história."
@@ -1019,7 +1016,7 @@ function HomeView({ setActiveTab }) {
                     <span className="text-xs font-bold block text-[#F3EEE7]">
                       Psicólogo Ronald
                     </span>
-                    <span className="text-[11px] font-medium text-[#B8B0A7]">
+                    <span className="text-[11px] text-[#B8B0A7]">
                       CRP 05/55133 • Atendimento Adulto
                     </span>
                   </div>
@@ -1038,7 +1035,7 @@ function HomeView({ setActiveTab }) {
           <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#17212B]">
             Onde focamos nossa atenção
           </h2>
-          <p className="text-sm font-medium text-[#17212B]/75">
+          <p className="text-sm text-[#17212B]/75">
             Acompanhamento voltado para as áreas mais recorrentes e
             transformadoras da vida adulta.
           </p>
@@ -1052,7 +1049,7 @@ function HomeView({ setActiveTab }) {
             <h3 className="font-serif text-2xl font-bold text-[#17212B]">
               Relacionamentos
             </h3>
-            <p className="text-sm font-medium text-[#17212B]/75 leading-relaxed">
+            <p className="text-sm text-[#17212B]/75 leading-relaxed">
               Compreender padrões de vínculo, conversas difíceis,
               estabelecimento de limites e intimidade nas relações
               significativas.
@@ -1066,7 +1063,7 @@ function HomeView({ setActiveTab }) {
             <h3 className="font-serif text-2xl font-bold text-[#17212B]">
               Carreira
             </h3>
-            <p className="text-sm font-medium text-[#17212B]/75 leading-relaxed">
+            <p className="text-sm text-[#17212B]/75 leading-relaxed">
               Transições profissionais, inseguranças, procrastinação, autonomia
               e critérios para escolhas alinhadas com seus valores.
             </p>
@@ -1079,7 +1076,7 @@ function HomeView({ setActiveTab }) {
             <h3 className="font-serif text-2xl font-bold text-[#17212B]">
               Vida Pessoal
             </h3>
-            <p className="text-sm font-medium text-[#17212B]/75 leading-relaxed">
+            <p className="text-sm text-[#17212B]/75 leading-relaxed">
               Autoconhecimento, hábitos, autocuidado, identidade em contexto e
               clareza sobre o que realmente importa no seu dia a dia.
             </p>
@@ -1093,7 +1090,7 @@ function HomeView({ setActiveTab }) {
             <h2 className="font-serif text-3xl sm:text-4xl font-bold">
               Sua consulta em poucos cliques
             </h2>
-            <p className="text-sm sm:text-base font-medium text-[#F3EEE7]/85 leading-relaxed">
+            <p className="text-sm sm:text-base text-[#F3EEE7]/85 leading-relaxed">
               Escolha seu horário na agenda e acompanhe tudo pela sua Área do
               Paciente.
             </p>
@@ -1119,19 +1116,16 @@ function TerapiaView({ setActiveTab }) {
   return (
     <div className="max-w-4xl mx-auto px-6 py-16 space-y-12">
       <div className="space-y-4 text-center max-w-2xl mx-auto">
-        <span className="text-xs uppercase tracking-widest text-[#5A2632] font-bold">
-          Serviço Principal
-        </span>
         <h1 className="font-serif text-4xl sm:text-5xl font-bold text-[#17212B]">
           Psicoterapia Individual Online
         </h1>
-        <p className="font-serif italic font-semibold text-lg text-[#5A2632]">
+        <p className="font-serif italic font-medium text-lg text-[#5A2632]">
           Atendimento adulto conduzido pelo Psicólogo Ronald (CRP 05/55133).
         </p>
       </div>
 
       <div className="bg-white/85 backdrop-blur-md rounded-2xl p-8 sm:p-12 border border-[#B8B0A7]/30 shadow-sm space-y-8">
-        <div className="space-y-4 text-sm sm:text-base font-medium text-[#17212B]/85 leading-relaxed">
+        <div className="space-y-4 text-sm sm:text-base text-[#17212B]/85 leading-relaxed">
           <p>
             A terapia pode ser um espaço para olhar com mais cuidado para
             situações que se repetem, escolhas que parecem difíceis e
@@ -1152,16 +1146,16 @@ function TerapiaView({ setActiveTab }) {
             <h4 className="text-xs uppercase tracking-wider font-bold text-[#5A2632]">
               Formato e Duração
             </h4>
-            <p className="text-xs font-medium text-[#17212B]/75 leading-relaxed">
+            <p className="text-xs text-[#17212B]/75 leading-relaxed">
               Sessões individuais semanais ou quinzenais (50 minutos de
-              duração), via ambiente virtual seguro com criptografia.
+              duração), via Google Meet com criptografia.
             </p>
           </div>
           <div className="p-5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 space-y-2">
             <h4 className="text-xs uppercase tracking-wider font-bold text-[#5A2632]">
               Abordagem Científica
             </h4>
-            <p className="text-xs font-medium text-[#17212B]/75 leading-relaxed">
+            <p className="text-xs text-[#17212B]/75 leading-relaxed">
               Fundamentada na Análise do Comportamento e na Terapia de Aceitação
               e Compromisso (ACT), focada na promoção de flexibilidade
               psicológica.
@@ -1215,7 +1209,7 @@ function QuestionarioView({
           <div className="inline-flex items-center space-x-2 bg-[#F3EEE7] px-3.5 py-1.5 rounded-full">
             <Sparkles className="w-3.5 h-3.5 text-[#5A2632]" />
             <span className="text-xs uppercase tracking-wider text-[#5A2632] font-bold">
-              Ferramenta Autoral de Autorreflexão
+              Ferramenta de Autorreflexão
             </span>
           </div>
 
@@ -1223,12 +1217,12 @@ function QuestionarioView({
             Como você está?
           </h1>
 
-          <p className="font-serif italic font-semibold text-lg sm:text-xl text-[#5A2632] leading-relaxed">
+          <p className="font-serif italic font-medium text-lg sm:text-xl text-[#5A2632] leading-relaxed">
             Nem sempre é fácil perceber o que está acontecendo com a gente
             quando estamos no meio da situação.
           </p>
 
-          <p className="text-sm sm:text-base font-medium text-[#17212B]/85 leading-relaxed">
+          <p className="text-sm sm:text-base text-[#17212B]/85 leading-relaxed">
             Responda algumas perguntas sobre seu momento atual. No final, você
             recebe uma devolutiva para ajudar a observar quais áreas podem estar
             pedindo atenção e como você tem lidado com elas. Leva cerca de 3 a 4
@@ -1239,7 +1233,7 @@ function QuestionarioView({
             <h4 className="text-xs uppercase tracking-wider font-bold text-[#17212B]">
               Instruções de preenchimento
             </h4>
-            <p className="text-xs font-medium text-[#17212B]/75 leading-relaxed">
+            <p className="text-xs text-[#17212B]/75 leading-relaxed">
               Pense nas últimas 4 semanas. Não existem respostas certas ou
               erradas. Responda considerando o que tem acontecido de verdade, e
               não o que gostaria que acontecesse.
@@ -1256,7 +1250,7 @@ function QuestionarioView({
                 value={respondentName}
                 onChange={(e) => setRespondentName(e.target.value)}
                 placeholder="Como prefere ser chamado"
-                className="w-full px-4 py-2.5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
+                className="w-full px-4 py-2.5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
               />
             </div>
             <div className="space-y-1.5">
@@ -1268,13 +1262,13 @@ function QuestionarioView({
                 value={respondentEmail}
                 onChange={(e) => setRespondentEmail(e.target.value)}
                 placeholder="voce@email.com"
-                className="w-full px-4 py-2.5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
+                className="w-full px-4 py-2.5 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
               />
             </div>
           </div>
 
           <div className="pt-6 border-t border-[#B8B0A7]/20 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <span className="text-xs font-semibold text-[#17212B]/60">
+            <span className="text-xs text-[#17212B]/60">
               20 itens • 1 pergunta por vez • 100% Sigiloso
             </span>
             <button
@@ -1291,10 +1285,7 @@ function QuestionarioView({
       {effectiveState === "quiz" && currentQuestion && (
         <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 sm:p-10 border border-[#B8B0A7]/30 shadow-sm space-y-8">
           <div>
-            <div className="flex justify-between items-center text-xs text-[#17212B]/60 mb-2 font-bold">
-              <span className="uppercase text-[#5A2632]">
-                {currentBlock.title}
-              </span>
+            <div className="flex justify-end items-center text-xs text-[#17212B]/60 mb-2 font-semibold">
               <span>
                 Pergunta {currentGlobalIndex + 1} de {totalQuestions}
               </span>
@@ -1322,7 +1313,7 @@ function QuestionarioView({
                 <button
                   key={opt.value}
                   onClick={() => handleSelectAnswer(opt.value)}
-                  className={`w-full flex items-center p-4 rounded-xl border text-sm font-bold transition-all ${
+                  className={`w-full flex items-center p-4 rounded-xl border text-sm font-semibold transition-all ${
                     isSelected
                       ? "bg-[#5A2632] text-[#F3EEE7] border-[#5A2632] shadow-sm"
                       : "bg-[#F3EEE7]/40 text-[#17212B] border-[#B8B0A7]/30 hover:border-[#C49A9A]"
@@ -1382,7 +1373,7 @@ function QuestionarioView({
               <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#17212B]">
                 {currentFeedback.title}
               </h2>
-              <p className="text-sm sm:text-base font-medium text-[#17212B]/85 leading-relaxed">
+              <p className="text-sm sm:text-base text-[#17212B]/85 leading-relaxed">
                 {currentFeedback.summary}
               </p>
             </div>
@@ -1399,7 +1390,7 @@ function QuestionarioView({
                       key={block.id}
                       className="flex items-center gap-4 text-xs"
                     >
-                      <span className="w-44 font-bold text-[#17212B]">
+                      <span className="w-44 font-semibold text-[#17212B]">
                         {block.title}
                       </span>
                       <div className="flex-grow bg-[#F3EEE7] h-2 rounded-full overflow-hidden">
@@ -1422,7 +1413,7 @@ function QuestionarioView({
                 <h3 className="text-xs uppercase font-bold text-[#5A2632] tracking-wider mb-2">
                   Padrão para observar
                 </h3>
-                <p className="text-xs sm:text-sm font-medium text-[#17212B]/85 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#17212B]/85 leading-relaxed">
                   {currentFeedback.pattern}
                 </p>
               </div>
@@ -1430,7 +1421,7 @@ function QuestionarioView({
                 <h3 className="text-xs uppercase font-bold text-[#5A2632] tracking-wider mb-2">
                   Próximo passo
                 </h3>
-                <p className="text-xs sm:text-sm font-medium text-[#17212B]/85 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#17212B]/85 leading-relaxed">
                   {currentFeedback.action}
                 </p>
               </div>
@@ -1440,18 +1431,18 @@ function QuestionarioView({
               <h3 className="text-xs uppercase font-bold text-[#5A2632] tracking-wider mb-2">
                 Convite à reflexão
               </h3>
-              <p className="font-serif italic font-semibold text-base sm:text-lg text-[#17212B]">
+              <p className="font-serif italic font-medium text-base sm:text-lg text-[#17212B]">
                 "{currentFeedback.reflection}"
               </p>
             </div>
 
             <div className="p-4 rounded-xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/20 flex items-start gap-3">
               <AlertCircle className="w-4 h-4 text-[#5A2632] shrink-0 mt-0.5" />
-              <p className="text-xs font-medium text-[#17212B]/75 leading-relaxed">
-                Este questionário é um instrumento educativo de autorreflexão
-                baseado em conceitos da ACT e Análise do Comportamento. Não
-                constitui diagnóstico clínico nem substitui avaliação
-                psicológica individual.
+              <p className="text-xs text-[#17212B]/75 leading-relaxed">
+                Este questionário é um instrumento de autorreflexão baseado em
+                conceitos da ACT e Análise do Comportamento. Não constitui
+                diagnóstico clínico nem substitui avaliação psicológica
+                individual.
               </p>
             </div>
           </div>
@@ -1464,7 +1455,7 @@ function QuestionarioView({
               <h3 className="font-serif text-2xl font-bold">
                 Agende sua consulta com o Psicólogo Ronald
               </h3>
-              <p className="text-xs sm:text-sm font-medium text-[#F3EEE7]/85">
+              <p className="text-xs sm:text-sm text-[#F3EEE7]/85">
                 Escolha o melhor dia e horário para iniciar seu acompanhamento.
               </p>
             </div>
@@ -1480,13 +1471,13 @@ function QuestionarioView({
           <div className="flex justify-between pt-4">
             <button
               onClick={restartQuiz}
-              className="inline-flex items-center text-xs font-bold text-[#17212B]/75 hover:text-[#17212B]"
+              className="inline-flex items-center text-xs font-semibold text-[#17212B]/75 hover:text-[#17212B]"
             >
               <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Refazer questionário
             </button>
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center text-xs font-bold text-[#17212B]/75 hover:text-[#17212B]"
+              className="inline-flex items-center text-xs font-semibold text-[#17212B]/75 hover:text-[#17212B]"
             >
               Imprimir resultado
             </button>
@@ -1520,7 +1511,7 @@ function CursosView({ setActiveTab, setPatient }) {
         <h1 className="font-serif text-4xl sm:text-5xl font-bold text-[#17212B]">
           Cursos e Workbooks
         </h1>
-        <p className="font-serif italic font-semibold text-lg text-[#5A2632]">
+        <p className="font-serif italic font-medium text-lg text-[#5A2632]">
           Materiais assíncronos para explorar temas específicos no seu ritmo.
         </p>
       </div>
@@ -1534,12 +1525,12 @@ function CursosView({ setActiveTab, setPatient }) {
             <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#17212B]">
               Relações: Conversas, Limites e Padrões
             </h3>
-            <p className="text-sm font-medium text-[#17212B]/80 leading-relaxed">
+            <p className="text-sm text-[#17212B]/80 leading-relaxed">
               Compreenda os padrões comuns nas relações e pratique formas mais
               claras de comunicação assertiva e estabelecimento de limites
               saudáveis.
             </p>
-            <ul className="space-y-2 text-xs font-semibold text-[#17212B]/75 pt-2">
+            <ul className="space-y-2 text-xs text-[#17212B]/75 pt-2">
               <li className="flex items-center">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#5A2632] mr-2" /> 5
                 Módulos práticos em vídeo
@@ -1577,11 +1568,11 @@ function CursosView({ setActiveTab, setPatient }) {
             <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#17212B]">
               Carreira: Escolhas em Meio à Incerteza
             </h3>
-            <p className="text-sm font-medium text-[#17212B]/80 leading-relaxed">
+            <p className="text-sm text-[#17212B]/80 leading-relaxed">
               Organize suas escolhas profissionais, lide com o medo da falha e
               transforme reflexão em pequenos experimentos práticos de ação.
             </p>
-            <ul className="space-y-2 text-xs font-semibold text-[#17212B]/75 pt-2">
+            <ul className="space-y-2 text-xs text-[#17212B]/75 pt-2">
               <li className="flex items-center">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#5A2632] mr-2" />{" "}
                 Roteiro passo a passo para transições
@@ -1619,19 +1610,16 @@ function SobreView({ setActiveTab }) {
   return (
     <div className="max-w-4xl mx-auto px-6 py-16 space-y-12">
       <div className="text-center max-w-2xl mx-auto space-y-4">
-        <span className="text-xs uppercase tracking-widest text-[#5A2632] font-bold">
-          Sobre o Psicólogo
-        </span>
         <h1 className="font-serif text-4xl sm:text-5xl font-bold text-[#17212B]">
           Ronald Pavoni • CRP 05/55133
         </h1>
-        <p className="font-serif italic font-semibold text-lg text-[#5A2632]">
+        <p className="font-serif italic font-medium text-lg text-[#5A2632]">
           Psicologia clínica com rigor técnico, escuta próxima e linguagem
           acessível.
         </p>
       </div>
 
-      <div className="bg-white/85 backdrop-blur-md rounded-2xl p-8 sm:p-12 border border-[#B8B0A7]/30 shadow-sm space-y-6 text-sm sm:text-base font-medium text-[#17212B]/85 leading-relaxed">
+      <div className="bg-white/85 backdrop-blur-md rounded-2xl p-8 sm:p-12 border border-[#B8B0A7]/30 shadow-sm space-y-6 text-sm sm:text-base text-[#17212B]/85 leading-relaxed">
         <p>
           A Oiro Psicologia nasceu do desejo de oferecer um espaço clínico
           sério, acolhedor e livre de jargões distantes. No atendimento online,
@@ -1675,8 +1663,29 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
     e.preventDefault();
     const cleanName = patientName.trim() || "Paciente";
     const cleanEmail = patientEmail.trim();
+    let generatedMeetLink = "";
 
     if (supabase) {
+      try {
+        const { data: fnData, error: fnError } = await supabase.functions.invoke(
+          "create-meet-room",
+          {
+            body: {
+              patientName: cleanName,
+              patientEmail: cleanEmail,
+              date: selectedDay,
+              time: selectedTime,
+            },
+          }
+        );
+
+        if (!fnError && fnData?.meetLink) {
+          generatedMeetLink = fnData.meetLink;
+        }
+      } catch {
+        // segue fluxo mesmo se as chaves ainda não estiverem no Supabase
+      }
+
       try {
         await supabase.from("appointments").insert([
           {
@@ -1686,6 +1695,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
             appointment_time: selectedTime,
             payment_method: paymentMethod,
             status: "Confirmada",
+            meet_link: generatedMeetLink || null,
           },
         ]);
       } catch {
@@ -1700,6 +1710,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
       type: "Psicoterapia Individual Online",
       psychologist: "Ronald (CRP 05/55133)",
       paid: true,
+      meetLink: generatedMeetLink,
     };
 
     setPatient((prev) => ({
@@ -1732,10 +1743,10 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
           <h2 className="font-serif text-3xl font-bold text-[#17212B]">
             Solicitação Registrada
           </h2>
-          <p className="text-sm font-medium text-[#17212B]/85 leading-relaxed">
+          <p className="text-sm text-[#17212B]/85 leading-relaxed">
             Seu horário ({selectedDay} às {selectedTime}) foi registrado para{" "}
             <strong>{patientName}</strong>. Você já pode acompanhar os detalhes
-            na Área do Paciente.
+            e o link da sala do Google Meet na Área do Paciente.
           </p>
           <button
             onClick={() => setActiveTab("paciente")}
@@ -1816,7 +1827,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
               value={patientName}
               onChange={(e) => setPatientName(e.target.value)}
               placeholder="Seu nome"
-              className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
+              className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
             />
           </div>
           <div className="space-y-1.5">
@@ -1829,7 +1840,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
               value={patientEmail}
               onChange={(e) => setPatientEmail(e.target.value)}
               placeholder="voce@email.com"
-              className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
+              className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
             />
           </div>
         </div>
@@ -1851,7 +1862,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
               <QrCode className="w-5 h-5 text-[#5A2632]" />
               <div>
                 <span className="text-xs font-bold block">Pix</span>
-                <span className="text-[11px] font-medium text-[#17212B]/65">
+                <span className="text-[11px] text-[#17212B]/65">
                   Confirmação rápida
                 </span>
               </div>
@@ -1870,7 +1881,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
                 <span className="text-xs font-bold block">
                   Cartão de Crédito
                 </span>
-                <span className="text-[11px] font-medium text-[#17212B]/65">
+                <span className="text-[11px] text-[#17212B]/65">
                   Link seguro
                 </span>
               </div>
@@ -2020,6 +2031,7 @@ function AreaPacienteView({
               type: "Psicoterapia Individual Online",
               psychologist: "Ronald (CRP 05/55133)",
               paid: true,
+              meetLink: latestAppt.meet_link || "",
             }
           : patient.nextSession;
 
@@ -2243,7 +2255,7 @@ function AreaPacienteView({
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
                     placeholder="seu@email.com"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -2256,7 +2268,7 @@ function AreaPacienteView({
                     value={passwordInput}
                     onChange={(e) => setPasswordInput(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
                   />
                 </div>
               </div>
@@ -2288,7 +2300,7 @@ function AreaPacienteView({
                     setAuthFeedback("");
                     setAuthMode("forgot");
                   }}
-                  className="text-[#17212B]/75 font-semibold hover:text-[#5A2632] hover:underline"
+                  className="text-[#17212B]/75 hover:text-[#5A2632] hover:underline"
                 >
                   Esqueci a minha senha
                 </button>
@@ -2309,7 +2321,7 @@ function AreaPacienteView({
                     value={nameInput}
                     onChange={(e) => setNameInput(e.target.value)}
                     placeholder="Seu nome completo"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -2322,7 +2334,7 @@ function AreaPacienteView({
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
                     placeholder="seu@email.com"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -2335,7 +2347,7 @@ function AreaPacienteView({
                     value={passwordInput}
                     onChange={(e) => setPasswordInput(e.target.value)}
                     placeholder="Mínimo 6 caracteres"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
                   />
                 </div>
               </div>
@@ -2376,7 +2388,7 @@ function AreaPacienteView({
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
                   placeholder="seu@email.com"
-                  className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
+                  className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
                 />
               </div>
 
@@ -2396,7 +2408,7 @@ function AreaPacienteView({
                     setAuthFeedback("");
                     setAuthMode("login");
                   }}
-                  className="text-[#17212B]/75 font-semibold hover:text-[#5A2632] hover:underline"
+                  className="text-[#17212B]/75 hover:text-[#5A2632] hover:underline"
                 >
                   Voltar para entrar
                 </button>
@@ -2417,7 +2429,7 @@ function AreaPacienteView({
                     value={newPasswordInput}
                     onChange={(e) => setNewPasswordInput(e.target.value)}
                     placeholder="Mínimo 6 caracteres"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -2430,7 +2442,7 @@ function AreaPacienteView({
                     value={confirmPasswordInput}
                     onChange={(e) => setConfirmPasswordInput(e.target.value)}
                     placeholder="Repita a nova senha"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
                   />
                 </div>
               </div>
@@ -2451,7 +2463,7 @@ function AreaPacienteView({
                     setAuthFeedback("");
                     setAuthMode("login");
                   }}
-                  className="text-[#17212B]/75 font-semibold hover:text-[#5A2632] hover:underline"
+                  className="text-[#17212B]/75 hover:text-[#5A2632] hover:underline"
                 >
                   Voltar para entrar
                 </button>
@@ -2485,11 +2497,7 @@ function AreaPacienteView({
   };
 
   const sessionRoomUrl = patient.nextSession
-    ? `https://meet.jit.si/oiro-psicologia-${(fullNameKey || "sessao")
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, "-")}-${patient.nextSession.id || "sala"}`
+    ? patient.nextSession.meetLink || "https://meet.google.com/new"
     : "";
 
   const quizInsight = patient.latestQuizResult;
@@ -2619,8 +2627,9 @@ function AreaPacienteView({
                   <h3 className="font-serif text-2xl font-bold text-[#17212B]">
                     {patient.nextSession.date} às {patient.nextSession.time}
                   </h3>
-                  <p className="text-xs font-medium text-[#17212B]/75">
-                    {patient.nextSession.type} • Duração: 50 minutos
+                  <p className="text-xs text-[#17212B]/75">
+                    {patient.nextSession.type} • Duração: 50 minutos • Ao abrir o
+                    Google Meet, digite seu nome para entrar
                   </p>
                 </div>
                 <a
@@ -2635,7 +2644,7 @@ function AreaPacienteView({
               </div>
             ) : (
               <div className="p-6 rounded-xl bg-[#F3EEE7]/50 border border-[#B8B0A7]/20 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <p className="text-sm font-medium text-[#17212B]/80">
+                <p className="text-sm text-[#17212B]/80">
                   Você ainda não possui uma sessão marcada para os próximos dias.
                 </p>
                 <button
@@ -2670,7 +2679,7 @@ function AreaPacienteView({
 
             {quizInsight ? (
               <div className="space-y-5">
-                <p className="text-sm sm:text-base font-medium text-[#F3EEE7]/90 leading-relaxed">
+                <p className="text-sm sm:text-base text-[#F3EEE7]/90 leading-relaxed">
                   {quizInsight.summary}
                 </p>
 
@@ -2679,7 +2688,7 @@ function AreaPacienteView({
                     <span className="text-[11px] uppercase tracking-wider font-bold text-[#C49A9A] block">
                       Pergunta do seu questionário
                     </span>
-                    <p className="font-serif italic font-semibold text-base sm:text-lg text-[#F3EEE7]">
+                    <p className="font-serif italic font-medium text-base sm:text-lg text-[#F3EEE7]">
                       "{quizInsight.reflection}"
                     </p>
                   </div>
@@ -2688,14 +2697,14 @@ function AreaPacienteView({
                     <span className="text-[11px] uppercase tracking-wider font-bold text-[#C49A9A] block">
                       Sugestão para observar na semana
                     </span>
-                    <p className="text-xs sm:text-sm font-medium text-[#F3EEE7]/90 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[#F3EEE7]/90 leading-relaxed">
                       {quizInsight.action}
                     </p>
                   </div>
                 </div>
               </div>
             ) : (
-              <p className="text-sm font-medium text-[#F3EEE7]/85 leading-relaxed max-w-2xl">
+              <p className="text-sm text-[#F3EEE7]/85 leading-relaxed max-w-2xl">
                 Responda ao questionário de 20 itens para receber uma devolutiva
                 sobre seus padrões atuais nos relacionamentos, na carreira e na
                 vida pessoal.
@@ -2727,7 +2736,7 @@ function AreaPacienteView({
             {myThreadMessages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-2">
                 <MessageSquare className="w-8 h-8 text-[#5A2632]/40" />
-                <p className="text-xs font-medium text-[#17212B]/70 max-w-sm">
+                <p className="text-xs text-[#17212B]/70 max-w-sm">
                   Nenhuma mensagem ainda. Escreva abaixo sempre que precisar
                   enviar um recado.
                 </p>
@@ -2741,7 +2750,7 @@ function AreaPacienteView({
                   }`}
                 >
                   <div
-                    className={`max-w-[78%] px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium space-y-1 shadow-sm ${
+                    className={`max-w-[78%] px-4 py-3 rounded-2xl text-xs sm:text-sm space-y-1 shadow-sm ${
                       msg.sender === "patient"
                         ? "bg-[#5A2632] text-[#F3EEE7] rounded-br-sm"
                         : "bg-[#F3EEE7] text-[#17212B] rounded-bl-sm"
@@ -2749,7 +2758,7 @@ function AreaPacienteView({
                   >
                     <p className="leading-relaxed">{msg.text}</p>
                     <span
-                      className={`text-[10px] font-semibold block text-right ${
+                      className={`text-[10px] block text-right ${
                         msg.sender === "patient"
                           ? "text-[#F3EEE7]/75"
                           : "text-[#17212B]/55"
@@ -2772,7 +2781,7 @@ function AreaPacienteView({
               value={patientChatInput}
               onChange={(e) => setPatientChatInput(e.target.value)}
               placeholder="Escreva sua mensagem..."
-              className="flex-grow px-4 py-3 rounded-full bg-[#F3EEE7]/60 border border-[#B8B0A7]/40 text-xs font-medium focus:outline-none focus:border-[#5A2632]"
+              className="flex-grow px-4 py-3 rounded-full bg-[#F3EEE7]/60 border border-[#B8B0A7]/40 text-xs focus:outline-none focus:border-[#5A2632]"
             />
             <button
               type="submit"
@@ -2801,7 +2810,7 @@ function AreaPacienteView({
                     <span className="font-bold block text-[#17212B]">
                       Sessão de Psicoterapia ({item.date})
                     </span>
-                    <span className="font-medium text-[#17212B]/70">
+                    <span className="text-[#17212B]/70">
                       Modalidade: {item.value} • Status: {item.status}
                     </span>
                   </div>
@@ -2815,7 +2824,7 @@ function AreaPacienteView({
               ))}
             </div>
           ) : (
-            <p className="text-xs font-medium text-[#17212B]/70">
+            <p className="text-xs text-[#17212B]/70">
               Nenhum registro anterior encontrado.
             </p>
           )}
@@ -2851,7 +2860,7 @@ function AreaPacienteView({
                       style={{ width: `${course.progress}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-[11px] font-semibold text-[#17212B]/70">
+                  <div className="flex justify-between text-[11px] text-[#17212B]/70">
                     <span>{course.progress}% concluído</span>
                     <span className="text-[#5A2632] font-bold cursor-pointer">
                       Acessar conteúdo
@@ -2861,7 +2870,7 @@ function AreaPacienteView({
               ))}
             </div>
           ) : (
-            <p className="text-xs font-medium text-[#17212B]/70">
+            <p className="text-xs text-[#17212B]/70">
               Você ainda não possui cursos ou workbooks ativos.
             </p>
           )}
@@ -3004,7 +3013,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
             id: row.id || `${Date.now()}-${Math.random()}`,
             text: row.content || "",
             timestamp: formatNoteTimestamp(row.created_at),
-            author: "Ronald — Psicólogo(a)",
+            author: "Ronald • Psicólogo",
           };
           if (!entry.text.trim()) return;
           if (row.section === "anamnesis") {
@@ -3210,7 +3219,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
       id: `note-${Date.now()}-${Math.random()}`,
       text: cleanText,
       timestamp: formatNoteTimestamp(nowIso),
-      author: "Ronald — Psicólogo(a)",
+      author: "Ronald • Psicólogo",
     };
 
     setNotesByPatient((prev) => {
@@ -3371,12 +3380,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
   };
 
   const openVideoRoomInNewTab = (appt) => {
-    const slug = (appt.patient_name || "sessao")
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-");
-    const roomUrl = `https://meet.jit.si/oiro-psicologia-${slug}-${appt.id || "sala"}`;
+    const roomUrl = appt.meet_link || "https://meet.google.com/new";
     window.open(roomUrl, "_blank", "noopener,noreferrer");
   };
 
@@ -3397,7 +3401,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
             <h1 className="font-serif text-3xl font-bold">
               Definir Nova Senha
             </h1>
-            <p className="text-xs font-medium text-[#F3EEE7]/75">
+            <p className="text-xs text-[#F3EEE7]/75">
               Escolha sua nova senha para acessar o Painel Clínico.
             </p>
           </div>
@@ -3464,7 +3468,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
               Acesso Restrito • CRP 05/55133
             </span>
             <h1 className="font-serif text-3xl font-bold">Painel Clínico</h1>
-            <p className="text-xs font-medium text-[#F3EEE7]/75">
+            <p className="text-xs text-[#F3EEE7]/75">
               Identifique-se com suas credenciais profissionais.
             </p>
           </div>
@@ -3476,7 +3480,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
           )}
 
           {authInfo && (
-            <div className="p-3 rounded-xl bg-white/10 border border-[#C49A9A]/40 text-xs font-medium text-[#F3EEE7]">
+            <div className="p-3 rounded-xl bg-white/10 border border-[#C49A9A]/40 text-xs text-[#F3EEE7]">
               {authInfo}
             </div>
           )}
@@ -3827,7 +3831,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
               ) : (
                 <div className="space-y-3">
                   {appointments.length === 0 ? (
-                    <p className="text-xs font-medium text-[#17212B]/65 py-6 text-center">
+                    <p className="text-xs text-[#17212B]/65 py-6 text-center">
                       Nenhum agendamento encontrado.
                     </p>
                   ) : (
@@ -3840,7 +3844,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                           <span className="font-bold text-[#17212B] block">
                             {appt.patient_name || "Paciente"}
                           </span>
-                          <span className="font-medium text-[#17212B]/75">
+                          <span className="text-[#17212B]/75">
                             {appt.appointment_date} às {appt.appointment_time} •{" "}
                             {appt.status || "Confirmada"}
                           </span>
@@ -3852,7 +3856,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                             className="px-4 py-2 rounded-full bg-[#5A2632] text-[#F3EEE7] font-bold hover:bg-[#461d27] transition-all inline-flex items-center"
                           >
                             <Video className="w-3.5 h-3.5 mr-1.5" />
-                            Entrar na videochamada
+                            Abrir Google Meet
                           </button>
                           {appt.patient_name && (
                             <button
@@ -3879,7 +3883,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                     <h3 className="font-serif text-2xl font-bold text-[#17212B]">
                       Disponibilidade recorrente
                     </h3>
-                    <p className="text-xs font-medium text-[#17212B]/75">
+                    <p className="text-xs text-[#17212B]/75">
                       Adicione os dias e faixas de horários disponíveis
                       semanalmente para realizar sessões.
                     </p>
@@ -3932,7 +3936,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         Sua disponibilidade semanal
                       </span>
                       {recurringAvailability.length === 0 ? (
-                        <p className="text-xs font-medium text-[#17212B]/65">
+                        <p className="text-xs text-[#17212B]/65">
                           Nenhuma faixa recorrente cadastrada.
                         </p>
                       ) : (
@@ -3942,7 +3946,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                               key={item.id}
                               className="px-4 py-3 flex justify-between items-center text-xs"
                             >
-                              <span className="font-bold text-[#17212B]">
+                              <span className="font-semibold text-[#17212B]">
                                 {item.day}, {item.start} às {item.end}
                               </span>
                               <button
@@ -3970,7 +3974,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                     <h3 className="font-serif text-2xl font-bold text-[#17212B]">
                       Exceções ou bloqueio de períodos
                     </h3>
-                    <p className="text-xs font-medium text-[#17212B]/75">
+                    <p className="text-xs text-[#17212B]/75">
                       Crie períodos de bloqueio (férias, feriados, pausas) ou
                       abra horários de disponibilidade extra pontual.
                     </p>
@@ -3995,7 +3999,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
 
                       <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
-                          <span className="text-[11px] font-semibold text-[#17212B]/65 block">
+                          <span className="text-[11px] text-[#17212B]/65 block">
                             De (data)
                           </span>
                           <input
@@ -4003,25 +4007,25 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                             required
                             value={excFromDate}
                             onChange={(e) => setExcFromDate(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs font-medium"
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs"
                           />
                         </div>
                         <div className="space-y-1">
-                          <span className="text-[11px] font-semibold text-[#17212B]/65 block">
+                          <span className="text-[11px] text-[#17212B]/65 block">
                             Hora inicial
                           </span>
                           <input
                             type="time"
                             value={excFromTime}
                             onChange={(e) => setExcFromTime(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs font-medium"
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs"
                           />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
-                          <span className="text-[11px] font-semibold text-[#17212B]/65 block">
+                          <span className="text-[11px] text-[#17212B]/65 block">
                             Até (data)
                           </span>
                           <input
@@ -4029,18 +4033,18 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                             required
                             value={excToDate}
                             onChange={(e) => setExcToDate(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs font-medium"
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs"
                           />
                         </div>
                         <div className="space-y-1">
-                          <span className="text-[11px] font-semibold text-[#17212B]/65 block">
+                          <span className="text-[11px] text-[#17212B]/65 block">
                             Hora final
                           </span>
                           <input
                             type="time"
                             value={excToTime}
                             onChange={(e) => setExcToTime(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs font-medium"
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-[#B8B0A7]/40 text-xs"
                           />
                         </div>
                       </div>
@@ -4058,7 +4062,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         Suas exceções e bloqueios ativos
                       </span>
                       {availabilityExceptions.length === 0 ? (
-                        <p className="text-xs font-medium text-[#17212B]/65">
+                        <p className="text-xs text-[#17212B]/65">
                           Nenhuma exceção cadastrada.
                         </p>
                       ) : (
@@ -4080,7 +4084,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                                     ? "Bloqueado"
                                     : "Extra"}
                                 </span>
-                                <span className="text-[#17212B] font-bold">
+                                <span className="text-[#17212B] font-semibold">
                                   de {exc.fromDate} às {exc.fromTime} até{" "}
                                   {exc.toDate} às {exc.toTime}
                                 </span>
@@ -4143,7 +4147,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar por nome..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-full bg-[#F3EEE7]/60 border border-[#B8B0A7]/40 text-xs font-medium focus:outline-none focus:border-[#5A2632]"
+                className="w-full pl-10 pr-4 py-2.5 rounded-full bg-[#F3EEE7]/60 border border-[#B8B0A7]/40 text-xs focus:outline-none focus:border-[#5A2632]"
               />
             </div>
           </div>
@@ -4164,7 +4168,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                   <tr>
                     <td
                       colSpan={5}
-                      className="py-8 text-center font-medium text-[#17212B]/65"
+                      className="py-8 text-center text-[#17212B]/65"
                     >
                       Nenhum paciente encontrado com este filtro.
                     </td>
@@ -4178,7 +4182,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                       <td className="py-3.5 px-4 font-bold text-[#17212B]">
                         {p.name}
                       </td>
-                      <td className="py-3.5 px-4 font-medium text-[#17212B]/75">
+                      <td className="py-3.5 px-4 text-[#17212B]/75">
                         {p.lastSession}
                       </td>
                       <td className="py-3.5 px-4">
@@ -4325,7 +4329,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
               )}
 
               {recordWarningMsg && (
-                <div className="p-3 rounded-xl bg-[#17212B] text-xs font-medium text-[#F3EEE7]">
+                <div className="p-3 rounded-xl bg-[#17212B] text-xs text-[#F3EEE7]">
                   {recordWarningMsg}
                 </div>
               )}
@@ -4369,7 +4373,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         {sec.title}
                       </h3>
                       {sec.entries.length > 0 && (
-                        <span className="text-[11px] font-semibold text-[#17212B]/65">
+                        <span className="text-[11px] text-[#17212B]/65">
                           Última atualização: {sec.entries[0].timestamp}
                         </span>
                       )}
@@ -4381,7 +4385,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         value={sec.draft}
                         onChange={(e) => sec.setDraft(e.target.value)}
                         placeholder={sec.placeholder}
-                        className="w-full px-4 py-3 rounded-xl bg-white border border-[#B8B0A7]/40 text-sm font-medium focus:outline-none focus:border-[#5A2632]"
+                        className="w-full px-4 py-3 rounded-xl bg-white border border-[#B8B0A7]/40 text-sm focus:outline-none focus:border-[#5A2632]"
                       />
                       <div className="flex justify-end">
                         <button
@@ -4410,7 +4414,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                       </div>
 
                       {sec.entries.length === 0 ? (
-                        <p className="text-xs font-medium text-[#F3EEE7]/70">
+                        <p className="text-xs text-[#F3EEE7]/70">
                           Nenhum registro adicionado nesta seção ainda.
                         </p>
                       ) : (
@@ -4423,7 +4427,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                               <span className="text-[11px] font-bold text-[#C49A9A] block">
                                 {entry.timestamp} | {entry.author}
                               </span>
-                              <p className="text-xs sm:text-sm font-medium text-[#F3EEE7]/95 whitespace-pre-wrap leading-relaxed">
+                              <p className="text-xs sm:text-sm text-[#F3EEE7]/95 whitespace-pre-wrap leading-relaxed">
                                 {entry.text}
                               </p>
                             </div>
@@ -4440,7 +4444,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                   Sessões
                 </h3>
                 {patientAppointments.length === 0 ? (
-                  <p className="text-xs font-medium text-[#17212B]/65">
+                  <p className="text-xs text-[#17212B]/65">
                     Nenhuma sessão registrada para este paciente.
                   </p>
                 ) : (
@@ -4471,7 +4475,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                   <h3 className="font-serif text-xl font-bold text-[#17212B]">
                     Questionário Inicial
                   </h3>
-                  <p className="text-xs font-medium text-[#17212B]/75">
+                  <p className="text-xs text-[#17212B]/75">
                     Ainda não há respostas registradas no questionário "Como
                     você está?" vinculadas a{" "}
                     <strong>{activePatientObj.name}</strong>.
@@ -4514,7 +4518,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                           </h3>
                         </div>
                         {q.created_at && (
-                          <span className="text-[11px] font-semibold text-[#17212B]/65">
+                          <span className="text-[11px] text-[#17212B]/65">
                             Respondido em {formatNoteTimestamp(q.created_at)}
                           </span>
                         )}
@@ -4524,24 +4528,24 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         <span className="text-[11px] uppercase tracking-wider font-bold text-[#C49A9A] block">
                           Como seguir o atendimento (Orientação Clínica)
                         </span>
-                        <p className="text-xs sm:text-sm font-medium text-[#F3EEE7]/95 leading-relaxed">
+                        <p className="text-xs sm:text-sm text-[#F3EEE7]/95 leading-relaxed">
                           {matchedFeedback?.clinicalGuidance ||
                             "Iniciar o atendimento investigando a função dos comportamentos relatados nas áreas de maior tensão, mapeando gatilhos cotidianos e valores prioritários do paciente."}
                         </p>
                         {topAreaBlock && (
-                          <p className="text-xs font-medium text-[#C49A9A]">
+                          <p className="text-xs text-[#C49A9A]">
                             Eixo prioritário de investigação:{" "}
                             <strong>
                               {topAreaBlock.title} ({Number(topArea[1]).toFixed(1)}
                               /5)
                             </strong>{" "}
-                            — {topAreaBlock.subtitle}.
+                            • {topAreaBlock.subtitle}.
                           </p>
                         )}
                       </div>
 
                       {matchedFeedback && (
-                        <div className="space-y-4 text-xs sm:text-sm font-medium text-[#17212B]/85 leading-relaxed">
+                        <div className="space-y-4 text-xs sm:text-sm text-[#17212B]/85 leading-relaxed">
                           <div className="p-4 rounded-xl bg-white border border-[#B8B0A7]/20">
                             <span className="text-[11px] uppercase font-bold text-[#5A2632] block mb-1">
                               Síntese entregue ao paciente
@@ -4568,7 +4572,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                             <span className="text-[11px] uppercase font-bold text-[#5A2632] block mb-1">
                               Pergunta disparadora para sessão
                             </span>
-                            <p className="font-serif italic font-semibold text-base text-[#17212B]">
+                            <p className="font-serif italic font-medium text-base text-[#17212B]">
                               "{matchedFeedback.reflection}"
                             </p>
                           </div>
@@ -4628,7 +4632,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                                   key={item.id}
                                   className="p-3 rounded-xl bg-white border border-[#B8B0A7]/20 flex justify-between items-start gap-4 text-xs"
                                 >
-                                  <span className="font-medium text-[#17212B]/85">
+                                  <span className="text-[#17212B]/85">
                                     {item.id}. {item.text}
                                   </span>
                                   <span className="px-2.5 py-0.5 rounded-full bg-[#5A2632]/10 text-[#5A2632] font-bold shrink-0">
@@ -4667,7 +4671,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                 value={chatSearch}
                 onChange={(e) => setChatSearch(e.target.value)}
                 placeholder="Buscar conversa..."
-                className="w-full pl-9 pr-3 py-2 rounded-full bg-white border border-[#B8B0A7]/40 text-xs font-medium focus:outline-none focus:border-[#5A2632]"
+                className="w-full pl-9 pr-3 py-2 rounded-full bg-white border border-[#B8B0A7]/40 text-xs focus:outline-none focus:border-[#5A2632]"
               />
             </div>
 
@@ -4694,7 +4698,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
 
             <div className="space-y-1.5 overflow-y-auto flex-grow">
               {chatContacts.length === 0 ? (
-                <p className="text-xs font-medium text-[#17212B]/65 py-6 text-center">
+                <p className="text-xs text-[#17212B]/65 py-6 text-center">
                   Nenhum paciente encontrado.
                 </p>
               ) : (
@@ -4742,7 +4746,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                             )}
                             {contact.lastMsg && (
                               <span
-                                className={`text-[10px] font-semibold ${
+                                className={`text-[10px] ${
                                   isSelected
                                     ? "text-[#F3EEE7]/80"
                                     : "text-[#17212B]/55"
@@ -4754,7 +4758,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                           </div>
                         </div>
                         <p
-                          className={`text-[11px] font-medium truncate mt-0.5 ${
+                          className={`text-[11px] truncate mt-0.5 ${
                             isSelected
                               ? "text-[#F3EEE7]/85"
                               : "text-[#17212B]/65"
@@ -4800,7 +4804,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                   {activeThreadMessages.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-2">
                       <MessageSquare className="w-8 h-8 text-[#5A2632]/40" />
-                      <p className="text-xs font-medium text-[#17212B]/65 max-w-xs">
+                      <p className="text-xs text-[#17212B]/65 max-w-xs">
                         Nenhuma mensagem enviada para {currentChatRecipient}{" "}
                         ainda. Escreva abaixo para iniciar o diálogo.
                       </p>
@@ -4816,7 +4820,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         }`}
                       >
                         <div
-                          className={`max-w-[78%] px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium space-y-1 shadow-sm ${
+                          className={`max-w-[78%] px-4 py-3 rounded-2xl text-xs sm:text-sm space-y-1 shadow-sm ${
                             msg.sender === "therapist"
                               ? "bg-[#5A2632] text-[#F3EEE7] rounded-br-sm"
                               : "bg-[#F3EEE7] text-[#17212B] rounded-bl-sm"
@@ -4824,7 +4828,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                         >
                           <p className="leading-relaxed">{msg.text}</p>
                           <span
-                            className={`text-[10px] font-semibold block text-right ${
+                            className={`text-[10px] block text-right ${
                               msg.sender === "therapist"
                                 ? "text-[#F3EEE7]/75"
                                 : "text-[#17212B]/55"
@@ -4847,7 +4851,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
                     placeholder={`Escreva uma mensagem para ${currentChatRecipient}...`}
-                    className="flex-grow px-4 py-3 rounded-full bg-[#F3EEE7]/60 border border-[#B8B0A7]/40 text-xs font-medium focus:outline-none focus:border-[#5A2632]"
+                    className="flex-grow px-4 py-3 rounded-full bg-[#F3EEE7]/60 border border-[#B8B0A7]/40 text-xs focus:outline-none focus:border-[#5A2632]"
                   />
                   <button
                     type="submit"
@@ -4861,7 +4865,7 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
             ) : (
               <div className="flex-grow flex flex-col items-center justify-center p-10 text-center space-y-2">
                 <MessageSquare className="w-9 h-9 text-[#5A2632]/40" />
-                <p className="text-sm font-medium text-[#17212B]/75">
+                <p className="text-sm text-[#17212B]/75">
                   Selecione um paciente na coluna ao lado para abrir o chat.
                 </p>
               </div>
