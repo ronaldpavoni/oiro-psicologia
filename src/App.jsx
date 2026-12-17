@@ -302,6 +302,53 @@ const STORAGE_KEY = "oiro_patient_session";
 const CHAT_STORAGE_KEY = "oiro_clinical_chat_threads";
 const QUIZ_LOCAL_KEY = "oiro_local_quiz_responses";
 const NOTES_LOCAL_KEY = "oiro_clinical_notes_cache";
+const AVAILABILITY_STORAGE_KEY = "oiro_clinical_availability";
+
+const DAY_NAMES_BY_JS_INDEX = [
+  "Domingo",
+  "Segunda-feira",
+  "Terça-feira",
+  "Quarta-feira",
+  "Quinta-feira",
+  "Sexta-feira",
+  "Sábado",
+];
+
+function getWeekDayNameFromDate(dateStr = "") {
+  if (!dateStr) return "";
+  const dt = new Date(`${dateStr}T12:00:00`);
+  if (Number.isNaN(dt.getTime())) return "";
+  return DAY_NAMES_BY_JS_INDEX[dt.getDay()];
+}
+
+function getDayIndexFromLabel(dayStr = "") {
+  const lower = String(dayStr || "").toLowerCase();
+  if (lower.includes("seg")) return 0;
+  if (lower.includes("ter")) return 1;
+  if (lower.includes("qua")) return 2;
+  if (lower.includes("qui")) return 3;
+  if (lower.includes("sex")) return 4;
+  if (lower.includes("sáb") || lower.includes("sab")) return 5;
+  if (lower.includes("dom")) return 6;
+  return 3;
+}
+
+function isHourInRange(hourStr, startStr, endStr) {
+  const h = parseInt(String(hourStr || "0").split(":")[0], 10);
+  const s = parseInt(String(startStr || "0").split(":")[0], 10);
+  const e = parseInt(String(endStr || "0").split(":")[0], 10);
+  return h >= s && h < e;
+}
+
+function loadStoredAvailability() {
+  try {
+    const raw = localStorage.getItem(AVAILABILITY_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
 
 function loadStoredPatient() {
   try {
@@ -419,6 +466,40 @@ export default function App() {
 
   const [chatThreads, setChatThreads] = useState(() => loadStoredChats());
 
+  const [availability, setAvailability] = useState(() => {
+    const saved = loadStoredAvailability();
+    return (
+      saved || {
+        recurring: [
+          { id: "rec-1", day: "Segunda-feira", start: "14:00", end: "17:00" },
+          { id: "rec-2", day: "Terça-feira", start: "09:00", end: "12:00" },
+          { id: "rec-3", day: "Quinta-feira", start: "14:00", end: "18:00" },
+        ],
+        exceptions: [
+          {
+            id: "exc-1",
+            type: "bloqueio",
+            fromDate: "2026-12-23",
+            fromTime: "09:00",
+            toDate: "2026-12-23",
+            toTime: "22:00",
+          },
+        ],
+      }
+    );
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        AVAILABILITY_STORAGE_KEY,
+        JSON.stringify(availability)
+      );
+    } catch {
+      // ignora erro de armazenamento
+    }
+  }, [availability]);
+
   const updateChatThreads = (updater) => {
     setChatThreads((prev) => {
       const next = typeof updater === "function" ? updater(prev) : updater;
@@ -432,6 +513,13 @@ export default function App() {
       if (e.key === CHAT_STORAGE_KEY && e.newValue) {
         try {
           setChatThreads(JSON.parse(e.newValue));
+        } catch {
+          // ignora
+        }
+      }
+      if (e.key === AVAILABILITY_STORAGE_KEY && e.newValue) {
+        try {
+          setAvailability(JSON.parse(e.newValue));
         } catch {
           // ignora
         }
@@ -831,6 +919,7 @@ export default function App() {
             setActiveTab={navigateTo}
             patient={patient}
             setPatient={setPatient}
+            availability={availability}
           />
         )}
         {activeTab === "paciente" && (
@@ -847,6 +936,8 @@ export default function App() {
             onExit={() => navigateTo("inicio")}
             chatThreads={chatThreads}
             updateChatThreads={updateChatThreads}
+            availability={availability}
+            setAvailability={setAvailability}
           />
         )}
       </main>
@@ -1648,19 +1739,89 @@ function SobreView({ setActiveTab }) {
   );
 }
 
-function AgendamentoView({ setActiveTab, patient, setPatient }) {
-  const [selectedDay, setSelectedDay] = useState("Quinta-feira");
-  const [selectedTime, setSelectedTime] = useState("14:00");
+function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
+  const recurringList = availability?.recurring || [];
+  const exceptionsList = availability?.exceptions || [];
+
+  const days = React.useMemo(() => {
+    const set = new Set(recurringList.map((item) => item.day));
+    exceptionsList
+      .filter((ex) => ex.type === "extra" && ex.fromDate)
+      .forEach((ex) => {
+        const name = getWeekDayNameFromDate(ex.fromDate);
+        if (name) set.add(name);
+      });
+    const ordered = Array.from(set).sort(
+      (a, b) => getDayIndexFromLabel(a) - getDayIndexFromLabel(b)
+    );
+    return ordered.length > 0
+      ? ordered
+      : ["Segunda-feira", "Terça-feira", "Quinta-feira"];
+  }, [recurringList, exceptionsList]);
+
+  const [selectedDay, setSelectedDay] = useState(
+    () => days[0] || "Quinta-feira"
+  );
+
+  useEffect(() => {
+    if (!days.includes(selectedDay) && days.length > 0) {
+      setSelectedDay(days[0]);
+    }
+  }, [days, selectedDay]);
+
+  const times = React.useMemo(() => {
+    const slots = new Set();
+
+    const addRange = (startStr, endStr) => {
+      const startH = parseInt((startStr || "0").split(":")[0], 10);
+      const endH = parseInt((endStr || "0").split(":")[0], 10);
+      for (let h = startH; h < endH; h += 1) {
+        slots.add(`${String(h).padStart(2, "0")}:00`);
+      }
+    };
+
+    recurringList
+      .filter((r) => r.day === selectedDay)
+      .forEach((r) => addRange(r.start, r.end));
+
+    exceptionsList
+      .filter((ex) => ex.type === "extra" && ex.fromDate)
+      .forEach((ex) => {
+        if (getWeekDayNameFromDate(ex.fromDate) === selectedDay) {
+          addRange(ex.fromTime, ex.toTime);
+        }
+      });
+
+    return Array.from(slots)
+      .filter((slot) => {
+        const isBlocked = exceptionsList.some(
+          (ex) =>
+            ex.type === "bloqueio" &&
+            ex.fromDate &&
+            getWeekDayNameFromDate(ex.fromDate) === selectedDay &&
+            isHourInRange(slot, ex.fromTime, ex.toTime)
+        );
+        return !isBlocked;
+      })
+      .sort();
+  }, [recurringList, exceptionsList, selectedDay]);
+
+  const [selectedTime, setSelectedTime] = useState(() => times[0] || "");
+
+  useEffect(() => {
+    if (!times.includes(selectedTime)) {
+      setSelectedTime(times[0] || "");
+    }
+  }, [times, selectedTime]);
+
   const [paymentMethod, setPaymentMethod] = useState("pix");
   const [patientName, setPatientName] = useState(patient.name || "");
   const [patientEmail, setPatientEmail] = useState(patient.email || "");
   const [confirmed, setConfirmed] = useState(false);
 
-  const days = ["Segunda-feira", "Terça-feira", "Quinta-feira", "Sexta-feira"];
-  const times = ["09:00", "11:00", "14:00", "16:00", "19:00"];
-
   const handleConfirmBooking = async (e) => {
     e.preventDefault();
+    if (!selectedTime) return;
     const cleanName = patientName.trim() || "Paciente";
     const cleanEmail = patientEmail.trim();
     let generatedMeetLink = "";
@@ -1683,7 +1844,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
           generatedMeetLink = fnData.meetLink;
         }
       } catch {
-        // segue fluxo mesmo se as chaves ainda não estiverem no Supabase
+        // segue fluxo mesmo se a Edge Function retornar erro
       }
 
       try {
@@ -1797,23 +1958,29 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
           <label className="text-xs uppercase tracking-wider font-bold text-[#5A2632] block">
             2. Escolha o horário (Brasília)
           </label>
-          <div className="flex flex-wrap gap-3">
-            {times.map((time) => (
-              <button
-                type="button"
-                key={time}
-                onClick={() => setSelectedTime(time)}
-                className={`py-2.5 px-5 rounded-full border text-xs font-bold transition-all inline-flex items-center ${
-                  selectedTime === time
-                    ? "bg-[#17212B] text-[#F3EEE7] border-[#17212B]"
-                    : "bg-white text-[#17212B] border-[#B8B0A7]/40 hover:border-[#17212B]"
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5 mr-1.5" />
-                {time}
-              </button>
-            ))}
-          </div>
+          {times.length === 0 ? (
+            <p className="text-xs text-[#17212B]/65">
+              Não há horários disponíveis para {selectedDay}.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-3">
+              {times.map((time) => (
+                <button
+                  type="button"
+                  key={time}
+                  onClick={() => setSelectedTime(time)}
+                  className={`py-2.5 px-5 rounded-full border text-xs font-bold transition-all inline-flex items-center ${
+                    selectedTime === time
+                      ? "bg-[#17212B] text-[#F3EEE7] border-[#17212B]"
+                      : "bg-white text-[#17212B] border-[#B8B0A7]/40 hover:border-[#17212B]"
+                  }`}
+                >
+                  <Clock className="w-3.5 h-3.5 mr-1.5" />
+                  {time}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1892,7 +2059,12 @@ function AgendamentoView({ setActiveTab, patient, setPatient }) {
         <div className="pt-4 border-t border-[#B8B0A7]/20 flex justify-end">
           <button
             type="submit"
-            className="px-8 py-4 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full shadow-md"
+            disabled={!selectedTime}
+            className={`px-8 py-4 text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full shadow-md ${
+              selectedTime
+                ? "bg-[#5A2632] hover:bg-[#461d27]"
+                : "bg-[#B8B0A7]/50 cursor-not-allowed"
+            }`}
           >
             Confirmar Horário
           </button>
@@ -1909,7 +2081,7 @@ function AreaPacienteView({
   chatThreads,
   updateChatThreads,
 }) {
-  const [authMode, setAuthMode] = useState("login"); // login | signup | forgot | reset
+  const [authMode, setAuthMode] = useState("login");
   const [nameInput, setNameInput] = useState("");
   const [emailInput, setEmailInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
@@ -1919,7 +2091,7 @@ function AreaPacienteView({
   const [authErr, setAuthErr] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
 
-  const [patientSubTab, setPatientSubTab] = useState("visao_geral"); // visao_geral | chat | sessoes | cursos
+  const [patientSubTab, setPatientSubTab] = useState("visao_geral");
   const [patientChatInput, setPatientChatInput] = useState("");
 
   const firstName = getFirstName(patient.name);
@@ -2880,7 +3052,13 @@ function AreaPacienteView({
   );
 }
 
-function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
+function PainelClinicoView({
+  onExit,
+  chatThreads,
+  updateChatThreads,
+  availability,
+  setAvailability,
+}) {
   const [session, setSession] = useState(null);
   const [isRecoveryMode, setIsRecoveryMode] = useState(() =>
     hasRecoveryTokenInUrl()
@@ -2894,16 +3072,16 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
   const [authInfo, setAuthInfo] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const [panelTab, setPanelTab] = useState("agenda"); // agenda | pacientes | perfil | mensagens
-  const [agendaMode, setAgendaMode] = useState("semana"); // semana | lista
-  const [agendaSubTab, setAgendaSubTab] = useState("calendario"); // calendario | disponibilidade
+  const [panelTab, setPanelTab] = useState("agenda");
+  const [agendaMode, setAgendaMode] = useState("semana");
+  const [agendaSubTab, setAgendaSubTab] = useState("calendario");
 
   const [patientFilter, setPatientFilter] = useState("todos");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedPatient, setSelectedPatient] = useState("");
   const [attentionMap, setAttentionMap] = useState({});
 
-  const [profileSubTab, setProfileSubTab] = useState("visao_geral"); // visao_geral | questionario
+  const [profileSubTab, setProfileSubTab] = useState("visao_geral");
   const [notesByPatient, setNotesByPatient] = useState(() => loadLocalNotes());
   const [draftAnamnesis, setDraftAnamnesis] = useState("");
   const [draftRecord, setDraftRecord] = useState("");
@@ -2911,25 +3089,13 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
   const [recordStatusMsg, setRecordStatusMsg] = useState("");
   const [recordWarningMsg, setRecordWarningMsg] = useState("");
 
-  const [recurringAvailability, setRecurringAvailability] = useState([
-    { id: "rec-1", day: "Segunda-feira", start: "14:00", end: "17:00" },
-    { id: "rec-2", day: "Terça-feira", start: "09:00", end: "12:00" },
-    { id: "rec-3", day: "Quinta-feira", start: "14:00", end: "18:00" },
-  ]);
+  const recurringAvailability = availability?.recurring || [];
+  const availabilityExceptions = availability?.exceptions || [];
+
   const [recDay, setRecDay] = useState("Segunda-feira");
   const [recStart, setRecStart] = useState("09:00");
   const [recEnd, setRecEnd] = useState("12:00");
 
-  const [availabilityExceptions, setAvailabilityExceptions] = useState([
-    {
-      id: "exc-1",
-      type: "bloqueio",
-      fromDate: "2026-12-23",
-      fromTime: "09:00",
-      toDate: "2026-12-23",
-      toTime: "22:00",
-    },
-  ]);
   const [excType, setExcType] = useState("bloqueio");
   const [excFromDate, setExcFromDate] = useState("");
   const [excFromTime, setExcFromTime] = useState("09:00");
@@ -3287,31 +3453,37 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
   const handleAddRecurring = (e) => {
     e.preventDefault();
     if (!recStart || !recEnd) return;
-    setRecurringAvailability((prev) => [
+    setAvailability((prev) => ({
       ...prev,
-      {
-        id: `rec-${Date.now()}`,
-        day: recDay,
-        start: recStart,
-        end: recEnd,
-      },
-    ]);
+      recurring: [
+        ...(prev?.recurring || []),
+        {
+          id: `rec-${Date.now()}`,
+          day: recDay,
+          start: recStart,
+          end: recEnd,
+        },
+      ],
+    }));
   };
 
   const handleAddException = (e) => {
     e.preventDefault();
     if (!excFromDate || !excToDate) return;
-    setAvailabilityExceptions((prev) => [
+    setAvailability((prev) => ({
       ...prev,
-      {
-        id: `exc-${Date.now()}`,
-        type: excType,
-        fromDate: excFromDate,
-        fromTime: excFromTime,
-        toDate: excToDate,
-        toTime: excToTime,
-      },
-    ]);
+      exceptions: [
+        ...(prev?.exceptions || []),
+        {
+          id: `exc-${Date.now()}`,
+          type: excType,
+          fromDate: excFromDate,
+          fromTime: excFromTime,
+          toDate: excToDate,
+          toTime: excToTime,
+        },
+      ],
+    }));
     setExcFromDate("");
     setExcToDate("");
   };
@@ -3603,6 +3775,8 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
     "09:00",
     "10:00",
     "11:00",
+    "12:00",
+    "13:00",
     "14:00",
     "15:00",
     "16:00",
@@ -3610,18 +3784,6 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
     "18:00",
     "19:00",
   ];
-
-  const getDayIndex = (dayStr = "") => {
-    const lower = dayStr.toLowerCase();
-    if (lower.includes("seg")) return 0;
-    if (lower.includes("ter")) return 1;
-    if (lower.includes("qua")) return 2;
-    if (lower.includes("qui")) return 3;
-    if (lower.includes("sex")) return 4;
-    if (lower.includes("sáb") || lower.includes("sab")) return 5;
-    if (lower.includes("dom")) return 6;
-    return 3;
-  };
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-14 space-y-8">
@@ -3770,62 +3932,126 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
 
             {agendaSubTab === "calendario" ? (
               agendaMode === "semana" ? (
-                <div className="overflow-x-auto">
-                  <div className="min-w-[680px] border border-[#B8B0A7]/30 rounded-xl overflow-hidden">
-                    <div className="grid grid-cols-8 bg-[#F3EEE7] text-xs font-bold text-[#17212B] border-b border-[#B8B0A7]/30">
-                      <div className="p-3 border-r border-[#B8B0A7]/20">
-                        Hora
+                <div className="space-y-4">
+                  {/* Legenda visual de cores do calendário */}
+                  <div className="flex flex-wrap items-center gap-4 text-[11px] font-semibold text-[#17212B]/80 bg-[#F3EEE7]/50 px-4 py-2.5 rounded-xl border border-[#B8B0A7]/25">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-3 h-3 rounded bg-[#5A2632] inline-block" />
+                      Agendado
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-3 h-3 rounded bg-emerald-100 border border-emerald-300 inline-block" />
+                      Disponível (Recorrente)
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-3 h-3 rounded bg-amber-100 border border-amber-300 inline-block" />
+                      Disponibilizado (Extra)
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-3 h-3 rounded bg-slate-200 border border-dashed border-slate-400 inline-block" />
+                      Bloqueado
+                    </span>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <div className="min-w-[700px] border border-[#B8B0A7]/30 rounded-xl overflow-hidden">
+                      <div className="grid grid-cols-8 bg-[#F3EEE7] text-xs font-bold text-[#17212B] border-b border-[#B8B0A7]/30">
+                        <div className="p-3 border-r border-[#B8B0A7]/20">
+                          Hora
+                        </div>
+                        {weekColumns.map((col) => (
+                          <div
+                            key={col}
+                            className="p-3 text-center border-r last:border-r-0 border-[#B8B0A7]/20"
+                          >
+                            {col}
+                          </div>
+                        ))}
                       </div>
-                      {weekColumns.map((col) => (
+
+                      {hoursList.map((hour) => (
                         <div
-                          key={col}
-                          className="p-3 text-center border-r last:border-r-0 border-[#B8B0A7]/20"
+                          key={hour}
+                          className="grid grid-cols-8 text-xs border-b last:border-b-0 border-[#B8B0A7]/20"
                         >
-                          {col}
+                          <div className="p-2.5 text-[#17212B]/65 font-bold border-r border-[#B8B0A7]/20 bg-[#F3EEE7]/30">
+                            {hour}
+                          </div>
+                          {weekColumns.map((col, idx) => {
+                            const matchedAppts = appointments.filter(
+                              (appt) =>
+                                getDayIndexFromLabel(appt.appointment_date) ===
+                                  idx &&
+                                (appt.appointment_time || "").startsWith(
+                                  hour.slice(0, 2)
+                                )
+                            );
+
+                            const isBlocked = availabilityExceptions.some(
+                              (ex) =>
+                                ex.type === "bloqueio" &&
+                                ex.fromDate &&
+                                getDayIndexFromLabel(
+                                  getWeekDayNameFromDate(ex.fromDate)
+                                ) === idx &&
+                                isHourInRange(hour, ex.fromTime, ex.toTime)
+                            );
+
+                            const isExtra = availabilityExceptions.some(
+                              (ex) =>
+                                ex.type === "extra" &&
+                                ex.fromDate &&
+                                getDayIndexFromLabel(
+                                  getWeekDayNameFromDate(ex.fromDate)
+                                ) === idx &&
+                                isHourInRange(hour, ex.fromTime, ex.toTime)
+                            );
+
+                            const isRecurring = recurringAvailability.some(
+                              (rec) =>
+                                getDayIndexFromLabel(rec.day) === idx &&
+                                isHourInRange(hour, rec.start, rec.end)
+                            );
+
+                            return (
+                              <div
+                                key={`${hour}-${col}`}
+                                className="p-1.5 min-h-[46px] border-r last:border-r-0 border-[#B8B0A7]/20 flex flex-col justify-center gap-1"
+                              >
+                                {matchedAppts.length > 0 ? (
+                                  matchedAppts.map((m) => (
+                                    <button
+                                      type="button"
+                                      key={m.id}
+                                      onClick={() => openVideoRoomInNewTab(m)}
+                                      className="w-full text-left px-2 py-1.5 rounded-lg bg-[#5A2632] text-[#F3EEE7] text-[10px] font-bold hover:bg-[#461d27] transition-all flex items-center gap-1"
+                                      title={`Sessão agendada: ${m.patient_name || "Paciente"} às ${m.appointment_time}`}
+                                    >
+                                      <Video className="w-3 h-3 shrink-0" />
+                                      <span className="truncate">
+                                        {m.patient_name || "Agendado"}
+                                      </span>
+                                    </button>
+                                  ))
+                                ) : isBlocked ? (
+                                  <div className="w-full px-2 py-1 rounded-lg bg-slate-200/80 border border-dashed border-slate-400 text-slate-600 text-[10px] font-semibold text-center">
+                                    Bloqueado
+                                  </div>
+                                ) : isExtra ? (
+                                  <div className="w-full px-2 py-1 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-semibold text-center">
+                                    Extra
+                                  </div>
+                                ) : isRecurring ? (
+                                  <div className="w-full px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold text-center">
+                                    Recorrente
+                                  </div>
+                                ) : null}
+                              </div>
+                            );
+                          })}
                         </div>
                       ))}
                     </div>
-
-                    {hoursList.map((hour) => (
-                      <div
-                        key={hour}
-                        className="grid grid-cols-8 text-xs border-b last:border-b-0 border-[#B8B0A7]/20"
-                      >
-                        <div className="p-2.5 text-[#17212B]/65 font-bold border-r border-[#B8B0A7]/20 bg-[#F3EEE7]/30">
-                          {hour}
-                        </div>
-                        {weekColumns.map((col, idx) => {
-                          const matched = appointments.filter(
-                            (appt) =>
-                              getDayIndex(appt.appointment_date) === idx &&
-                              (appt.appointment_time || "").startsWith(
-                                hour.slice(0, 2)
-                              )
-                          );
-                          return (
-                            <div
-                              key={`${hour}-${col}`}
-                              className="p-1.5 min-h-[46px] border-r last:border-r-0 border-[#B8B0A7]/20"
-                            >
-                              {matched.map((m) => (
-                                <button
-                                  type="button"
-                                  key={m.id}
-                                  onClick={() => openVideoRoomInNewTab(m)}
-                                  className="w-full text-left px-2 py-1.5 rounded-lg bg-[#5A2632] text-[#F3EEE7] text-[11px] font-bold hover:bg-[#461d27] transition-all flex items-center gap-1"
-                                >
-                                  <Video className="w-3 h-3 shrink-0" />
-                                  <span className="truncate">
-                                    {m.appointment_time} •{" "}
-                                    {m.patient_name || "Paciente"}
-                                  </span>
-                                </button>
-                              ))}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ))}
                   </div>
                 </div>
               ) : (
@@ -3952,9 +4178,12 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                               <button
                                 type="button"
                                 onClick={() =>
-                                  setRecurringAvailability((prev) =>
-                                    prev.filter((r) => r.id !== item.id)
-                                  )
+                                  setAvailability((prev) => ({
+                                    ...prev,
+                                    recurring: (prev?.recurring || []).filter(
+                                      (r) => r.id !== item.id
+                                    ),
+                                  }))
                                 }
                                 className="text-[#17212B]/50 hover:text-[#5A2632]"
                                 aria-label="Remover horário recorrente"
@@ -4092,9 +4321,12 @@ function PainelClinicoView({ onExit, chatThreads, updateChatThreads }) {
                               <button
                                 type="button"
                                 onClick={() =>
-                                  setAvailabilityExceptions((prev) =>
-                                    prev.filter((item) => item.id !== exc.id)
-                                  )
+                                  setAvailability((prev) => ({
+                                    ...prev,
+                                    exceptions: (
+                                      prev?.exceptions || []
+                                    ).filter((item) => item.id !== exc.id),
+                                  }))
                                 }
                                 className="text-[#17212B]/50 hover:text-[#5A2632]"
                                 aria-label="Remover exceção"
