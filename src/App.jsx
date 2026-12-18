@@ -303,6 +303,7 @@ const CHAT_STORAGE_KEY = "oiro_clinical_chat_threads";
 const QUIZ_LOCAL_KEY = "oiro_local_quiz_responses";
 const NOTES_LOCAL_KEY = "oiro_clinical_notes_cache";
 const AVAILABILITY_STORAGE_KEY = "oiro_clinical_availability";
+const CREDITS_STORAGE_KEY = "oiro_patient_credits";
 
 const DAY_NAMES_BY_JS_INDEX = [
   "Domingo",
@@ -746,83 +747,53 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F3EEE7] text-[#17212B] font-sans font-normal antialiased selection:bg-[#5A2632] selection:text-[#F3EEE7]">
-      {/* Cabeçalho */}
+      {/* Cabeçalho alinhado em uma única reta horizontal */}
       <header className="sticky top-0 z-50 bg-[#F3EEE7]/95 backdrop-blur-md border-b border-[#B8B0A7]/30">
         <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
-          <div className="flex items-center space-x-3 text-left select-none">
-            <span className="font-serif text-2xl sm:text-3xl font-extrabold tracking-tight text-[#17212B]">
+          <div className="flex items-center space-x-3 text-left select-none leading-none">
+            <span className="font-sans text-3xl sm:text-[34px] font-black tracking-tighter text-[#17212B] leading-none">
               oiro
             </span>
-            <span className="h-4 w-[1px] bg-[#B8B0A7]/50" />
-            <span className="text-[11px] uppercase tracking-[0.22em] text-[#5A2632] font-bold">
+            <span className="h-4 w-[1px] bg-[#B8B0A7]/60 inline-block" />
+            <span className="text-[11px] uppercase tracking-[0.22em] text-[#5A2632] font-bold leading-none">
               psicologia
             </span>
           </div>
 
-          <nav className="hidden md:flex items-center space-x-7 text-xs font-semibold text-[#17212B]/85">
-            <button
-              onClick={() => navigateTo("inicio")}
-              className={`transition-colors hover:text-[#5A2632] pb-1 border-b-2 ${
-                activeTab === "inicio"
-                  ? "border-[#5A2632] text-[#5A2632] font-bold"
-                  : "border-transparent"
-              }`}
-            >
-              Início
-            </button>
-            <button
-              onClick={() => navigateTo("terapia")}
-              className={`transition-colors hover:text-[#5A2632] pb-1 border-b-2 ${
-                activeTab === "terapia"
-                  ? "border-[#5A2632] text-[#5A2632] font-bold"
-                  : "border-transparent"
-              }`}
-            >
-              Terapia Online
-            </button>
-            <button
-              onClick={() => navigateTo("questionario")}
-              className={`transition-colors hover:text-[#5A2632] pb-1 border-b-2 ${
-                activeTab === "questionario"
-                  ? "border-[#5A2632] text-[#5A2632] font-bold"
-                  : "border-transparent"
-              }`}
-            >
-              Questionário
-            </button>
-            <button
-              onClick={() => navigateTo("cursos")}
-              className={`transition-colors hover:text-[#5A2632] pb-1 border-b-2 ${
-                activeTab === "cursos"
-                  ? "border-[#5A2632] text-[#5A2632] font-bold"
-                  : "border-transparent"
-              }`}
-            >
-              Cursos
-            </button>
-            <button
-              onClick={() => navigateTo("sobre")}
-              className={`transition-colors hover:text-[#5A2632] pb-1 border-b-2 ${
-                activeTab === "sobre"
-                  ? "border-[#5A2632] text-[#5A2632] font-bold"
-                  : "border-transparent"
-              }`}
-            >
-              Sobre o Rô
-            </button>
+          <nav className="hidden md:flex items-center space-x-7 text-xs font-semibold text-[#17212B]/85 leading-none">
+            {[
+              { id: "inicio", label: "Início" },
+              { id: "terapia", label: "Terapia Online" },
+              { id: "questionario", label: "Questionário" },
+              { id: "cursos", label: "Cursos" },
+              { id: "sobre", label: "Sobre o Rô" },
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => navigateTo(item.id)}
+                className={`relative h-8 inline-flex items-center transition-colors hover:text-[#5A2632] leading-none ${
+                  activeTab === item.id ? "text-[#5A2632] font-bold" : ""
+                }`}
+              >
+                <span>{item.label}</span>
+                {activeTab === item.id && (
+                  <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#5A2632] rounded-full" />
+                )}
+              </button>
+            ))}
           </nav>
 
-          <div className="hidden md:flex items-center space-x-3">
+          <div className="hidden md:flex items-center space-x-3 leading-none">
             <button
               onClick={() => navigateTo("paciente")}
-              className="px-4 py-2.5 border border-[#17212B]/35 hover:bg-[#17212B] hover:text-[#F3EEE7] text-[#17212B] text-xs uppercase tracking-wider font-bold rounded-full transition-all inline-flex items-center"
+              className="h-10 px-4 border border-[#17212B]/35 hover:bg-[#17212B] hover:text-[#F3EEE7] text-[#17212B] text-xs uppercase tracking-wider font-bold rounded-full transition-all inline-flex items-center leading-none"
             >
               <User className="w-3.5 h-3.5 mr-1.5" />
               Área do Paciente
             </button>
             <button
               onClick={() => navigateTo("agendamento")}
-              className="px-5 py-2.5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full transition-all shadow-sm flex items-center"
+              className="h-10 px-5 bg-[#5A2632] hover:bg-[#461d27] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full transition-all shadow-sm inline-flex items-center leading-none"
             >
               <Calendar className="w-3.5 h-3.5 mr-1.5" />
               Agendar Consulta
@@ -945,7 +916,7 @@ export default function App() {
       <footer className="border-t border-[#B8B0A7]/30 bg-[#17212B] text-[#F3EEE7] py-12 px-6 mt-20">
         <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
           <div className="space-y-3 md:col-span-1">
-            <span className="font-serif text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F3EEE7]">
+            <span className="font-sans text-2xl sm:text-3xl font-black tracking-tighter text-[#F3EEE7]">
               oiro
             </span>
             <span className="text-xs uppercase tracking-widest text-[#C49A9A] font-bold block">
@@ -1807,6 +1778,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
   }, [recurringList, exceptionsList, selectedDay]);
 
   const [selectedTime, setSelectedTime] = useState(() => times[0] || "");
+  const [frequency, setFrequency] = useState("avulsa"); // "avulsa" | "semanal" | "quinzenal"
 
   useEffect(() => {
     if (!times.includes(selectedTime)) {
@@ -1817,7 +1789,6 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
   const [paymentMethod, setPaymentMethod] = useState("pix");
   const [patientName, setPatientName] = useState(patient.name || "");
   const [patientEmail, setPatientEmail] = useState(patient.email || "");
-  // CPF mantido apenas em memória / trânsito para o Asaas (não é salvo no Supabase nem no localStorage)
   const [patientCpf, setPatientCpf] = useState("");
   const [basePrice, setBasePrice] = useState(200);
   const [codeInput, setCodeInput] = useState("");
@@ -1884,6 +1855,13 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
     return Math.max(5, basePrice - Number(appliedCode.discount_value));
   }, [basePrice, appliedCode]);
 
+  const frequencyLabel =
+    frequency === "semanal"
+      ? "Semanal"
+      : frequency === "quinzenal"
+      ? "Quinzenal"
+      : "Sessão Avulsa";
+
   const handleConfirmBooking = async (e) => {
     e.preventDefault();
     if (!selectedTime || submitting) return;
@@ -1906,6 +1884,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
               patientEmail: cleanEmail,
               date: selectedDay,
               time: selectedTime,
+              frequency,
             },
           }
         );
@@ -1951,6 +1930,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
               appointmentDate: selectedDay,
               appointmentTime: selectedTime,
               paymentMethod,
+              frequency,
               value: Number(finalPrice.toFixed(2)),
               appointmentId: createdAppointmentId || undefined,
             },
@@ -1969,14 +1949,14 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
       }
     }
 
-    // Limpa CPF da memória após o envio
     setPatientCpf("");
 
     const newSession = {
       id: createdAppointmentId || `SESS-${Math.floor(1000 + Math.random() * 9000)}`,
       date: selectedDay,
       time: selectedTime,
-      type: "Psicoterapia Individual Online",
+      frequency: frequencyLabel,
+      type: `Psicoterapia Individual Online (${frequencyLabel})`,
       psychologist: "Ronald (CRP 05/55133)",
       paid: false,
       meetLink: generatedMeetLink,
@@ -1991,7 +1971,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
       history: [
         {
           id: newSession.id,
-          date: `${selectedDay} (${selectedTime})`,
+          date: `${selectedDay} (${selectedTime}) • ${frequencyLabel}`,
           value: `R$ ${finalPrice.toFixed(2)} (${paymentMethod === "pix" ? "Pix" : "Cartão"})`,
           status: "Aguardando pagamento",
         },
@@ -2014,8 +1994,9 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
             Horário Reservado
           </h2>
           <p className="text-sm text-[#17212B]/85 leading-relaxed">
-            Seu horário (<strong>{selectedDay} às {selectedTime}</strong>) foi
-            registrado para <strong>{patientName}</strong>.
+            Seu horário (<strong>{selectedDay} às {selectedTime}</strong> •{" "}
+            <strong>{frequencyLabel}</strong>) foi registrado para{" "}
+            <strong>{patientName}</strong>.
           </p>
 
           {paymentError && (
@@ -2024,64 +2005,33 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
             </div>
           )}
 
-          {paymentResult && (
+          {paymentResult && paymentResult.invoiceUrl ? (
             <div className="p-6 rounded-2xl bg-[#F3EEE7]/60 border border-[#B8B0A7]/30 space-y-4">
               <h3 className="font-serif text-xl font-bold text-[#17212B]">
                 Pagamento — R$ {finalPrice.toFixed(2).replace(".", ",")}
               </h3>
-
-              {paymentResult.pixImage ? (
-                <div className="space-y-3">
-                  <p className="text-xs text-[#17212B]/75">
-                    Escaneie o QR Code abaixo ou copie o código Pix para
-                    confirmar sua consulta:
-                  </p>
-                  <img
-                    src={`data:image/png;base64,${paymentResult.pixImage}`}
-                    alt="QR Code Pix"
-                    className="w-48 h-48 mx-auto rounded-xl border border-[#B8B0A7]/40 bg-white p-2"
-                  />
-                  {paymentResult.pixPayload && (
-                    <div className="space-y-2">
-                      <textarea
-                        readOnly
-                        rows={3}
-                        value={paymentResult.pixPayload}
-                        className="w-full text-[11px] p-3 rounded-xl border border-[#B8B0A7]/40 bg-white text-[#17212B]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(paymentResult.pixPayload);
-                        }}
-                        className="px-5 py-2 rounded-full bg-[#17212B] text-[#F3EEE7] text-xs font-bold hover:bg-[#5A2632] transition-all"
-                      >
-                        Copiar código Pix
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                paymentResult.invoiceUrl && (
-                  <div className="space-y-3">
-                    <p className="text-xs text-[#17212B]/75">
-                      Clique no botão abaixo para concluir o pagamento em
-                      ambiente seguro:
-                    </p>
-                    <a
-                      href={paymentResult.invoiceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center px-6 py-3.5 bg-[#17212B] hover:bg-[#5A2632] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full transition-all"
-                    >
-                      <CreditCard className="w-4 h-4 mr-2" />
-                      Pagar com Cartão
-                    </a>
-                  </div>
-                )
-              )}
+              <p className="text-xs text-[#17212B]/75">
+                Clique no botão abaixo para abrir a página segura do Asaas e
+                concluir seu pagamento via{" "}
+                <strong>{paymentMethod === "pix" ? "Pix" : "Cartão de Crédito"}</strong>:
+              </p>
+              <a
+                href={paymentResult.invoiceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center px-6 py-3.5 bg-[#17212B] hover:bg-[#5A2632] text-[#F3EEE7] text-xs uppercase tracking-wider font-bold rounded-full transition-all"
+              >
+                {paymentMethod === "pix" ? (
+                  <QrCode className="w-4 h-4 mr-2" />
+                ) : (
+                  <CreditCard className="w-4 h-4 mr-2" />
+                )}
+                {paymentMethod === "pix"
+                  ? "Abrir pagamento Pix no Asaas"
+                  : "Pagar com Cartão no Asaas"}
+              </a>
             </div>
-          )}
+          ) : null}
 
           <button
             onClick={() => setActiveTab("paciente")}
@@ -2155,6 +2105,38 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
               ))}
             </div>
           )}
+        </div>
+
+        {/* Opção de recorrência */}
+        <div className="space-y-3">
+          <label className="text-xs uppercase tracking-wider font-bold text-[#5A2632] block">
+            3. Frequência da sessão
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {[
+              { id: "avulsa", title: "Sessão Avulsa", desc: "Apenas este horário" },
+              { id: "semanal", title: "Semanal", desc: "Repetir toda semana" },
+              { id: "quinzenal", title: "Quinzenal", desc: "Repetir a cada 15 dias" },
+            ].map((opt) => (
+              <button
+                type="button"
+                key={opt.id}
+                onClick={() => setFrequency(opt.id)}
+                className={`p-3.5 rounded-xl border text-left transition-all ${
+                  frequency === opt.id
+                    ? "bg-[#5A2632]/10 border-[#5A2632]"
+                    : "bg-[#F3EEE7]/40 border-[#B8B0A7]/30 hover:border-[#5A2632]"
+                }`}
+              >
+                <span className="text-xs font-bold text-[#17212B] block">
+                  {opt.title}
+                </span>
+                <span className="text-[11px] text-[#17212B]/65">
+                  {opt.desc}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -2247,7 +2229,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
 
         <div className="space-y-3">
           <label className="text-xs uppercase tracking-wider font-bold text-[#5A2632] block">
-            3. Forma de pagamento preferida
+            4. Forma de pagamento preferida
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
@@ -2263,7 +2245,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
               <div>
                 <span className="text-xs font-bold block">Pix</span>
                 <span className="text-[11px] text-[#17212B]/65">
-                  QR Code na tela e confirmação imediata
+                  Link seguro externo Asaas
                 </span>
               </div>
             </button>
@@ -2282,7 +2264,7 @@ function AgendamentoView({ setActiveTab, patient, setPatient, availability }) {
                   Cartão de Crédito
                 </span>
                 <span className="text-[11px] text-[#17212B]/65">
-                  Link seguro Asaas
+                  Link seguro externo Asaas
                 </span>
               </div>
             </button>
@@ -3535,6 +3517,15 @@ function PainelClinicoView({
   const [panelTab, setPanelTab] = useState("agenda");
   const [agendaMode, setAgendaMode] = useState("semana");
   const [agendaSubTab, setAgendaSubTab] = useState("calendario");
+  const [weekOffset, setWeekOffset] = useState(0);
+
+  const [patientCredits, setPatientCredits] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(CREDITS_STORAGE_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  });
 
   const [patientFilter, setPatientFilter] = useState("todos");
   const [searchTerm, setSearchTerm] = useState("");
@@ -3662,6 +3653,40 @@ function PainelClinicoView({
 
     loadData();
   }, [session]);
+
+  const handleCancelAndRefundCredit = async (appt) => {
+    if (
+      !window.confirm(
+        `Cancelar a sessão de ${appt.patient_name || "Paciente"} e devolver 1 crédito?`
+      )
+    ) {
+      return;
+    }
+
+    if (supabase) {
+      await supabase
+        .from("appointments")
+        .update({ status: "Cancelada (crédito devolvido)" })
+        .eq("id", appt.id);
+    }
+
+    setAppointments((prev) =>
+      prev.map((a) =>
+        a.id === appt.id ? { ...a, status: "Cancelada (crédito devolvido)" } : a
+      )
+    );
+
+    const pName = (appt.patient_name || "Paciente").trim();
+    setPatientCredits((prev) => {
+      const next = { ...prev, [pName]: (prev[pName] || 0) + 1 };
+      try {
+        localStorage.setItem(CREDITS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignora erro de storage
+      }
+      return next;
+    });
+  };
 
   const handleAdminLogin = async (e) => {
     e.preventDefault();
@@ -4016,6 +4041,26 @@ function PainelClinicoView({
     window.open(roomUrl, "_blank", "noopener,noreferrer");
   };
 
+  const weekColumns = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+  const weekDates = React.useMemo(() => {
+    const today = new Date();
+    const dayOfWeek = today.getDay();
+    const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(today);
+    monday.setDate(today.getDate() + diffToMonday + weekOffset * 7);
+
+    return weekColumns.map((label, idx) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + idx);
+      return {
+        label,
+        dateLabel: `${String(d.getDate()).padStart(2, "0")}/${String(
+          d.getMonth() + 1
+        ).padStart(2, "0")}`,
+      };
+    });
+  }, [weekOffset]);
+
   if (isRecoveryMode) {
     return (
       <div className="max-w-md mx-auto px-6 py-20">
@@ -4229,7 +4274,6 @@ function PainelClinicoView({
     ? chatThreads[currentChatRecipient] || []
     : [];
 
-  const weekColumns = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
   const hoursList = [
     "08:00",
     "09:00",
@@ -4376,29 +4420,60 @@ function PainelClinicoView({
               </div>
 
               {agendaSubTab === "calendario" && (
-                <div className="inline-flex rounded-full bg-[#F3EEE7] p-1 border border-[#B8B0A7]/30">
-                  <button
-                    type="button"
-                    onClick={() => setAgendaMode("semana")}
-                    className={`px-4 py-1.5 rounded-full text-xs font-bold ${
-                      agendaMode === "semana"
-                        ? "bg-[#17212B] text-[#F3EEE7]"
-                        : "text-[#17212B]/75"
-                    }`}
-                  >
-                    Semana
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAgendaMode("lista")}
-                    className={`px-4 py-1.5 rounded-full text-xs font-bold ${
-                      agendaMode === "lista"
-                        ? "bg-[#17212B] text-[#F3EEE7]"
-                        : "text-[#17212B]/75"
-                    }`}
-                  >
-                    Lista
-                  </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* Navegação de semanas */}
+                  <div className="inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setWeekOffset((prev) => prev - 1)}
+                      className="p-2 rounded-full border border-[#B8B0A7]/40 hover:bg-[#F3EEE7]"
+                      aria-label="Semana anterior"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWeekOffset(0)}
+                      className="px-3 py-1.5 rounded-full border border-[#B8B0A7]/40 text-[11px] font-bold hover:bg-[#F3EEE7]"
+                    >
+                      {weekOffset === 0
+                        ? "Esta semana"
+                        : `${weekDates[0].dateLabel} - ${weekDates[6].dateLabel}`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWeekOffset((prev) => prev + 1)}
+                      className="p-2 rounded-full border border-[#B8B0A7]/40 hover:bg-[#F3EEE7]"
+                      aria-label="Próxima semana"
+                    >
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="inline-flex rounded-full bg-[#F3EEE7] p-1 border border-[#B8B0A7]/30">
+                    <button
+                      type="button"
+                      onClick={() => setAgendaMode("semana")}
+                      className={`px-4 py-1.5 rounded-full text-xs font-bold ${
+                        agendaMode === "semana"
+                          ? "bg-[#17212B] text-[#F3EEE7]"
+                          : "text-[#17212B]/75"
+                      }`}
+                    >
+                      Semana
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAgendaMode("lista")}
+                      className={`px-4 py-1.5 rounded-full text-xs font-bold ${
+                        agendaMode === "lista"
+                          ? "bg-[#17212B] text-[#F3EEE7]"
+                          : "text-[#17212B]/75"
+                      }`}
+                    >
+                      Lista
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -4431,12 +4506,15 @@ function PainelClinicoView({
                         <div className="p-3 border-r border-[#B8B0A7]/20">
                           Hora
                         </div>
-                        {weekColumns.map((col) => (
+                        {weekDates.map((col) => (
                           <div
-                            key={col}
+                            key={col.label}
                             className="p-3 text-center border-r last:border-r-0 border-[#B8B0A7]/20"
                           >
-                            {col}
+                            <span className="block">{col.label}</span>
+                            <span className="text-[10px] font-normal text-[#17212B]/65">
+                              {col.dateLabel}
+                            </span>
                           </div>
                         ))}
                       </div>
@@ -4491,20 +4569,44 @@ function PainelClinicoView({
                                 className="p-1.5 min-h-[46px] border-r last:border-r-0 border-[#B8B0A7]/20 flex flex-col justify-center gap-1"
                               >
                                 {matchedAppts.length > 0 ? (
-                                  matchedAppts.map((m) => (
-                                    <button
-                                      type="button"
-                                      key={m.id}
-                                      onClick={() => openVideoRoomInNewTab(m)}
-                                      className="w-full text-left px-2 py-1.5 rounded-lg bg-[#5A2632] text-[#F3EEE7] text-[10px] font-bold hover:bg-[#461d27] transition-all flex items-center gap-1"
-                                      title={`Sessão agendada: ${m.patient_name || "Paciente"} às ${m.appointment_time}`}
-                                    >
-                                      <Video className="w-3 h-3 shrink-0" />
-                                      <span className="truncate">
-                                        {m.patient_name || "Agendado"}
-                                      </span>
-                                    </button>
-                                  ))
+                                  matchedAppts.map((m) => {
+                                    const isCancelled =
+                                      m.status ===
+                                      "Cancelada (crédito devolvido)";
+                                    return (
+                                      <div
+                                        key={m.id}
+                                        className="flex flex-col gap-0.5"
+                                      >
+                                        <button
+                                          type="button"
+                                          onClick={() => openVideoRoomInNewTab(m)}
+                                          className={`w-full text-left px-2 py-1.5 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 ${
+                                            isCancelled
+                                              ? "bg-slate-200 text-slate-600 line-through"
+                                              : "bg-[#5A2632] text-[#F3EEE7] hover:bg-[#461d27]"
+                                          }`}
+                                          title={`Sessão: ${m.patient_name || "Paciente"} às ${m.appointment_time}`}
+                                        >
+                                          <Video className="w-3 h-3 shrink-0" />
+                                          <span className="truncate">
+                                            {m.patient_name || "Agendado"}
+                                          </span>
+                                        </button>
+                                        {!isCancelled && (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              handleCancelAndRefundCredit(m)
+                                            }
+                                            className="w-full text-[9px] text-[#5A2632] font-bold hover:underline text-center"
+                                          >
+                                            Cancelar + crédito
+                                          </button>
+                                        )}
+                                      </div>
+                                    );
+                                  })
                                 ) : isBlocked ? (
                                   <div className="w-full px-2 py-1 rounded-lg bg-slate-200/80 border border-dashed border-slate-400 text-slate-600 text-[10px] font-semibold text-center">
                                     Bloqueado
@@ -4545,9 +4647,14 @@ function PainelClinicoView({
                           <span className="text-[#17212B]/75">
                             {appt.appointment_date} às {appt.appointment_time} •{" "}
                             {appt.status || "Confirmada"}
+                            {patientCredits[appt.patient_name] > 0 && (
+                              <span className="ml-2 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                                {patientCredits[appt.patient_name]} crédito(s)
+                              </span>
+                            )}
                           </span>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => openVideoRoomInNewTab(appt)}
@@ -4556,6 +4663,15 @@ function PainelClinicoView({
                             <Video className="w-3.5 h-3.5 mr-1.5" />
                             Abrir Google Meet
                           </button>
+                          {appt.status !== "Cancelada (crédito devolvido)" && (
+                            <button
+                              type="button"
+                              onClick={() => handleCancelAndRefundCredit(appt)}
+                              className="px-3 py-1.5 rounded-full border border-[#5A2632]/40 text-[#5A2632] text-[11px] font-bold hover:bg-[#5A2632]/10 transition-all"
+                            >
+                              Cancelar + devolver crédito
+                            </button>
+                          )}
                           {appt.patient_name && (
                             <button
                               type="button"
